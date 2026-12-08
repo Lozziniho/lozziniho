@@ -1,0 +1,3050 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ALFRED OS // WayneTech Tactical Life System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Orbitron', 'sans-serif'],
+            sans: ['Rajdhani', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            batblack: '#050608',
+            batpanel: '#0b0e14',
+            batborder: '#1c2331',
+            batgold: '#f5b800',
+            batgolddim: '#9c7500',
+            batcyan: '#00f0ff',
+            batred: '#ff2a4b',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #050608;
+      color: #e2e8f0;
+      font-family: 'Rajdhani', sans-serif;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(circle at 50% 0%, rgba(245, 184, 0, 0.06) 0%, transparent 50%),
+        linear-gradient(rgba(18, 24, 38, 0.4) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(18, 24, 38, 0.4) 1px, transparent 1px);
+      background-size: 100% 100%, 30px 30px, 30px 30px;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #050608; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #f5b800; }
+
+    /* Tactical HUD Borders & Glows */
+    .hud-card {
+      background: rgba(11, 14, 20, 0.92);
+      border: 1px solid #1c2331;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.7), inset 0 0 15px rgba(245, 184, 0, 0.02);
+      backdrop-filter: blur(8px);
+    }
+    .hud-card-gold {
+      border-color: rgba(245, 184, 0, 0.4);
+      box-shadow: 0 0 15px rgba(245, 184, 0, 0.12);
+    }
+    .hud-glow-text {
+      text-shadow: 0 0 10px rgba(245, 184, 0, 0.5);
+    }
+    .cyan-glow-text {
+      text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+    }
+
+    /* Pet Animations */
+    @keyframes petRoam {
+      0% { transform: translateX(-25%) scaleX(1) translateY(0px); }
+      20% { transform: translateX(-10%) scaleX(1) translateY(-14px); }
+      45% { transform: translateX(25%) scaleX(1) translateY(0px); }
+      50% { transform: translateX(25%) scaleX(-1) translateY(-8px); }
+      75% { transform: translateX(-5%) scaleX(-1) translateY(-16px); }
+      95% { transform: translateX(-25%) scaleX(-1) translateY(0px); }
+      100% { transform: translateX(-25%) scaleX(1) translateY(0px); }
+    }
+    .pet-roaming {
+      animation: petRoam 8s ease-in-out infinite;
+      display: inline-block;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      50% { transform: scale(1.1); opacity: 0.2; }
+      100% { transform: scale(0.95); opacity: 0.7; }
+    }
+    .pulse-ring {
+      animation: pulseRing 2s infinite;
+    }
+
+    /* Rain & Weather Effects for City Scene */
+    @keyframes rainFall {
+      0% { background-position: 0 0; }
+      100% { background-position: -20px 100px; }
+    }
+    .weather-rain {
+      background-image: linear-gradient(to bottom, rgba(255,255,255,0) 0%, rgba(0, 240, 255, 0.35) 50%, rgba(255,255,255,0) 100%);
+      background-size: 2px 35px;
+      animation: rainFall 0.35s linear infinite;
+    }
+    @keyframes walkerMove {
+      0% { left: -10%; }
+      100% { left: 110%; }
+    }
+    .city-walker {
+      position: absolute;
+      bottom: 12px;
+      animation: walkerMove 14s linear infinite;
+    }
+    .city-walker-reverse {
+      position: absolute;
+      bottom: 16px;
+      animation: walkerMove 18s linear infinite reverse;
+    }
+
+    /* Arena Fight Animations */
+    @keyframes bumpLeft {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(35px) rotate(12deg); }
+    }
+    @keyframes bumpRight {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(-35px) rotate(-12deg); }
+    }
+    .fighter-bump-l { animation: bumpLeft 0.45s ease-in-out infinite; }
+    .fighter-bump-r { animation: bumpRight 0.45s ease-in-out infinite; }
+    
+    @keyframes victoryJump {
+      0%, 100% { transform: translateY(0) scale(1.2); }
+      50% { transform: translateY(-28px) scale(1.3); }
+    }
+    .fighter-win { animation: victoryJump 0.5s ease-in-out infinite; }
+    .fighter-lose { transform: rotate(90deg) translateY(15px); opacity: 0.55; transition: all 0.5s; }
+
+    /* Game Canvas Responsive */
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 0.5rem;
+      background: #07090e;
+      border: 1px solid #1e293b;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-batgold selection:text-black">
+
+  <!-- TOP HUD BAR -->
+  <header class="sticky top-0 z-40 bg-batblack/95 border-b border-batborder backdrop-blur-md px-3 py-2.5 sm:px-6">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand / Emblem -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-batgold to-yellow-700 flex items-center justify-center text-black font-black text-xl shadow-[0_0_15px_rgba(245,184,0,0.4)]">
+          🦇
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display font-black text-lg sm:text-xl tracking-wider text-batgold hud-glow-text">ALFRED OS</h1>
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-batgold/10 text-batgold border border-batgold/30">v4.12 GOTHAM</span>
+          </div>
+          <p class="text-xs text-slate-400 font-mono">OPERATOR: <span class="text-white font-bold">MASTER LIAM</span></p>
+        </div>
+      </div>
+
+      <!-- Live Clock, Multiplier & Credits -->
+      <div class="flex items-center gap-2 sm:gap-4 flex-wrap">
+        <div class="hidden md:flex flex-col text-right font-mono text-xs bg-batpanel px-3 py-1 rounded-lg border border-batborder">
+          <span id="hud-date" class="text-slate-400">LOADING DATE...</span>
+          <span id="hud-time" class="text-batcyan font-bold text-sm">00:00:00</span>
+        </div>
+
+        <div class="flex items-center gap-2 bg-batpanel px-3 py-1.5 rounded-lg border border-batgold/40">
+          <span class="text-xs font-mono text-slate-400">TOTAL MULT:</span>
+          <span id="hud-multiplier" class="font-display font-bold text-batcyan text-sm sm:text-base">1.0x</span>
+        </div>
+
+        <div class="flex items-center gap-2 bg-gradient-to-r from-batpanel to-yellow-950/30 px-3.5 py-1.5 rounded-lg border border-batgold shadow-[0_0_12px_rgba(245,184,0,0.2)]">
+          <span class="text-base">🪙</span>
+          <div>
+            <div class="text-[10px] font-mono text-batgold/80 leading-none">WAYNE CREDITS</div>
+            <div id="hud-credits" class="font-display font-black text-batgold text-base sm:text-lg leading-tight">0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="max-w-7xl mx-auto mt-3 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+      <button onclick="switchTab('command')" id="tab-command" class="nav-btn active-tab px-3.5 py-2 rounded-lg font-display text-xs sm:text-sm font-bold tracking-wider transition flex items-center gap-1.5 whitespace-nowrap bg-batgold text-black">
+        <span>🦇</span> BATCAVE HUD
+      </button>
+      <button onclick="switchTab('calendars')" id="tab-calendars" class="nav-btn px-3.5 py-2 rounded-lg font-display text-xs sm:text-sm font-bold tracking-wider transition flex items-center gap-1.5 whitespace-nowrap bg-batpanel text-slate-300 border border-batborder hover:border-batgold/50">
+        <span>📅</span> MISSIONS & CALENDARS
+      </button>
+      <button onclick="switchTab('shop')" id="tab-shop" class="nav-btn px-3.5 py-2 rounded-lg font-display text-xs sm:text-sm font-bold tracking-wider transition flex items-center gap-1.5 whitespace-nowrap bg-batpanel text-slate-300 border border-batborder hover:border-batgold/50">
+        <span>🛒</span> ARMORY & VAULT
+      </button>
+      <button onclick="switchTab('inventory')" id="tab-inventory" class="nav-btn px-3.5 py-2 rounded-lg font-display text-xs sm:text-sm font-bold tracking-wider transition flex items-center gap-1.5 whitespace-nowrap bg-batpanel text-slate-300 border border-batborder hover:border-batgold/50">
+        <span>🎒</span> INVENTORY
+      </button>
+      <button onclick="switchTab('comms')" id="tab-comms" class="nav-btn px-3.5 py-2 rounded-lg font-display text-xs sm:text-sm font-bold tracking-wider transition flex items-center gap-1.5 whitespace-nowrap bg-batpanel text-slate-300 border border-batborder hover:border-batgold/50">
+        <span>💬</span> AI COMMS (JARVIS / KYLA / LOZZ)
+      </button>
+      <button onclick="switchTab('arena')" id="tab-arena" class="nav-btn px-3.5 py-2 rounded-lg font-display text-xs sm:text-sm font-bold tracking-wider transition flex items-center gap-1.5 whitespace-nowrap bg-batpanel text-slate-300 border border-batborder hover:border-batgold/50">
+        <span>🕹️</span> COMBAT SIMULATOR
+      </button>
+      <button onclick="switchTab('gotham')" id="tab-gotham" class="nav-btn px-3.5 py-2 rounded-lg font-display text-xs sm:text-sm font-bold tracking-wider transition flex items-center gap-1.5 whitespace-nowrap bg-batpanel text-slate-300 border border-batborder hover:border-batgold/50">
+        <span>🌃</span> GOTHAM & BEAST PIT
+      </button>
+    </nav>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 space-y-6">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: BATCAVE COMMAND HUD (MAIN PAGE)                                -->
+    <!-- ===================================================================== -->
+    <section id="view-command" class="space-y-6">
+      
+      <!-- Top Quick Action Bar: Energy Booster, Motivation, Free Box, Unit Test Grader -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Instant Energy Activity Button -->
+        <div class="hud-card rounded-xl p-4 flex flex-col justify-between border-l-4 border-l-batcyan">
+          <div>
+            <div class="flex justify-between items-center mb-1">
+              <span class="text-xs font-mono text-batcyan uppercase tracking-wider">⚡ TACTICAL SPARK</span>
+              <button onclick="openModal('modal-add-activity')" class="text-xs text-slate-400 hover:text-batcyan underline">+ Custom</button>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300">Instant adrenaline surge before executing missions.</p>
+          </div>
+          <button onclick="triggerRandomActivity()" class="mt-3 w-full py-2.5 px-3 rounded-lg bg-batcyan/15 hover:bg-batcyan/25 border border-batcyan text-batcyan font-display font-bold text-xs tracking-wider transition shadow-[0_0_15px_rgba(0,240,255,0.2)]">
+            ⚡ ENERGY ACTIVITY
+          </button>
+        </div>
+
+        <!-- Unlimited Motivation Protocol -->
+        <div class="hud-card rounded-xl p-4 flex flex-col justify-between border-l-4 border-l-batgold">
+          <div>
+            <div class="flex justify-between items-center mb-1">
+              <span class="text-xs font-mono text-batgold uppercase tracking-wider">🔥 IRON WILL</span>
+              <span class="text-[10px] font-mono text-slate-500">UNLIMITED</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300">Tempted to quit? Summon Alfred's tactical resolve.</p>
+          </div>
+          <button onclick="triggerMotivation()" class="mt-3 w-full py-2.5 px-3 rounded-lg bg-batgold hover:bg-yellow-400 text-black font-display font-black text-xs tracking-wider transition shadow-[0_0_15px_rgba(245,184,0,0.3)]">
+            🦇 SUMMON MOTIVATION
+          </button>
+        </div>
+
+        <!-- Daily Free Supply Box -->
+        <div class="hud-card hud-card-gold rounded-xl p-4 flex flex-col justify-between border-l-4 border-l-emerald-400">
+          <div>
+            <div class="flex justify-between items-center mb-1">
+              <span class="text-xs font-mono text-emerald-400 uppercase tracking-wider">🎁 FREE BOX</span>
+              <span id="free-box-status" class="text-[10px] font-mono text-emerald-300 bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-500/40">READY</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300">Daily Wayne drop: random egg, car, company, movie, or loot!</p>
+          </div>
+          <button onclick="claimFreeBox()" id="btn-claim-free-box" class="mt-3 w-full py-2.5 px-3 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-black font-display font-black text-xs tracking-wider transition shadow-[0_0_15px_rgba(16,185,129,0.35)]">
+            🎁 CLAIM FREE BOX
+          </button>
+        </div>
+
+        <!-- Unit Test & Exam Score Grader -->
+        <div class="hud-card rounded-xl p-4 flex flex-col justify-between border-l-4 border-l-purple-500">
+          <div>
+            <div class="flex justify-between items-center mb-1">
+              <span class="text-xs font-mono text-purple-400 uppercase tracking-wider">🎓 DSE / TEST GRADER</span>
+              <span class="text-[10px] font-mono text-slate-400">5** TO 1</span>
+            </div>
+            <div class="flex gap-2 mt-1.5">
+              <input type="text" id="test-subject" placeholder="Subject" class="w-1/2 bg-batblack border border-batborder rounded-lg px-2 py-1.5 text-xs text-white focus:border-purple-400 outline-none">
+              <input type="number" id="test-percent" min="0" max="100" placeholder="Score %" class="w-1/2 bg-batblack border border-batborder rounded-lg px-2 py-1.5 text-xs text-white focus:border-purple-400 outline-none">
+            </div>
+          </div>
+          <button onclick="evaluateUnitTest()" class="mt-3 w-full py-2.5 px-3 rounded-lg bg-purple-600/20 hover:bg-purple-600/35 border border-purple-500 text-purple-300 font-display font-bold text-xs tracking-wider transition">
+            📊 SUBMIT TEST SCORE
+          </button>
+        </div>
+      </div>
+
+      <!-- GIANT COMPANION PET STAGE (Takes over half the screen height when scrolled) -->
+      <div class="hud-card hud-card-gold rounded-2xl p-5 sm:p-8 relative overflow-hidden min-h-[52vh] flex flex-col justify-between">
+        <!-- Ambient Background Grid & Spotlight -->
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_50%_60%,rgba(245,184,0,0.12),transparent_65%)] pointer-events-none"></div>
+        
+        <!-- Top Pet Info & Voice Talk Controls -->
+        <div class="relative z-10 flex flex-wrap justify-between items-start gap-4">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-widest text-batgold bg-batgold/10 px-2.5 py-1 rounded border border-batgold/30">ACTIVE GUARDIAN COMPANION</span>
+            <div class="flex items-center gap-3 mt-2">
+              <h2 id="main-pet-name" class="font-display text-2xl sm:text-4xl font-black text-white">SHADOW BATLING</h2>
+              <span id="main-pet-rarity" class="text-xs font-mono font-bold px-2.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-600">COMMON</span>
+            </div>
+            <p class="text-sm text-slate-400 font-mono mt-1">
+              MULTIPLIER: <span id="main-pet-mult" class="text-batcyan font-bold">1.2x</span> CREDITS & EXP | 
+              EGGS INCUBATING: <span id="main-eggs-count" class="text-batgold font-bold">0</span>
+            </p>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button onclick="talkToPetVoice()" id="btn-pet-mic" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-batcyan/20 to-blue-600/20 hover:from-batcyan/30 hover:to-blue-600/30 border border-batcyan text-batcyan font-display font-bold text-xs sm:text-sm flex items-center gap-2 transition shadow-[0_0_15px_rgba(0,240,255,0.2)]">
+              <span>🎙️</span> SPEAK TO PET
+            </button>
+            <button onclick="switchTab('shop')" class="px-4 py-2.5 rounded-xl bg-batpanel hover:bg-slate-800 border border-batborder text-slate-200 font-display font-bold text-xs sm:text-sm transition">
+              🐾 SWITCH PET / EGGS
+            </button>
+          </div>
+        </div>
+
+        <!-- Giant Animated Pet Stage -->
+        <div class="relative z-10 my-6 flex-1 flex flex-col items-center justify-center">
+          <div class="w-48 h-48 sm:w-64 sm:h-64 rounded-full border border-batgold/20 flex items-center justify-center relative">
+            <div class="absolute inset-0 rounded-full border-2 border-dashed border-batgold/20 pulse-ring"></div>
+            <div id="main-pet-visual" class="pet-roaming text-[110px] sm:text-[150px] select-none filter drop-shadow-[0_15px_25px_rgba(245,184,0,0.35)] cursor-pointer" onclick="petInteractPoke()">
+              🦇
+            </div>
+          </div>
+          <!-- Pet Speech Bubble -->
+          <div id="pet-speech-box" class="mt-4 max-w-xl w-full bg-batblack/90 border border-batcyan/40 rounded-xl px-4 py-3 text-center">
+            <p id="pet-speech-text" class="text-sm sm:text-base text-batcyan font-medium">"Master Liam! Ready to conquer today's missions? Tap 'Speak to Pet' to talk with me!"</p>
+          </div>
+        </div>
+
+        <!-- Bottom Equipped Showcase: Pet, Egg, Car, Company, Movie & Pinned YouTube Idea -->
+        <div class="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-4 border-t border-batborder/80">
+          <div class="bg-batblack/80 p-3 rounded-xl border border-batcyan/40 flex items-center gap-3">
+            <span id="equipped-pet-emoji" class="text-2xl">🦇</span>
+            <div class="overflow-hidden">
+              <div class="text-[10px] font-mono text-batcyan">EQUIPPED PET</div>
+              <div id="equipped-pet-display" class="text-sm font-bold text-white truncate">Shadow Batling <span class="text-batcyan font-mono">x1.2</span></div>
+            </div>
+          </div>
+          <div class="bg-batblack/80 p-3 rounded-xl border border-batgold/40 flex items-center gap-3">
+            <div id="equipped-egg-icon" class="w-7 h-9 shrink-0 flex items-center justify-center text-xl">🥚</div>
+            <div class="overflow-hidden">
+              <div class="text-[10px] font-mono text-batgold">ACTIVE EGG</div>
+              <div id="equipped-egg-display" class="text-sm font-bold text-batgold truncate">None Incubating <span class="text-slate-400 font-mono">x1</span></div>
+            </div>
+          </div>
+          <div class="bg-batblack/80 p-3 rounded-xl border border-batborder flex items-center gap-3">
+            <span id="equipped-car-emoji" class="text-2xl">🏍️</span>
+            <div class="overflow-hidden">
+              <div class="text-[10px] font-mono text-slate-400">VEHICLE</div>
+              <div id="equipped-car-display" class="text-sm font-bold text-white truncate">Wayne Prototype Cycle <span class="text-batcyan font-mono">x1.1</span></div>
+            </div>
+          </div>
+          <div class="bg-batblack/80 p-3 rounded-xl border border-batborder flex items-center gap-3">
+            <span id="equipped-company-emoji" class="text-2xl">🏢</span>
+            <div class="overflow-hidden">
+              <div class="text-[10px] font-mono text-slate-400">COMPANY</div>
+              <div id="equipped-company-display" class="text-sm font-bold text-batgold truncate">None Acquired <span class="text-batgold font-mono">x1</span></div>
+            </div>
+          </div>
+          <div class="bg-batblack/80 p-3 rounded-xl border border-batborder flex items-center gap-3">
+            <span id="equipped-movie-emoji" class="text-2xl">🎬</span>
+            <div class="overflow-hidden">
+              <div class="text-[10px] font-mono text-slate-400">MOVIE</div>
+              <div id="equipped-movie-display" class="text-sm font-bold text-purple-300 truncate">None Produced <span class="text-purple-400 font-mono">x1</span></div>
+            </div>
+          </div>
+          <div class="bg-batblack/80 p-3 rounded-xl border border-red-500/40 flex items-center gap-3">
+            <span class="text-2xl">📺</span>
+            <div class="overflow-hidden">
+              <div class="text-[10px] font-mono text-red-400">ACTIVE YOUTUBE MISSION</div>
+              <div id="equipped-yt-idea" class="text-sm font-bold text-white truncate">Ask Lozziniho for ideas!</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FIVE CORE STAT COLUMNS (Discipline, Physique, Academic, Handsome, YouTube) -->
+      <div class="hud-card rounded-2xl p-5">
+        <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
+          <div>
+            <h3 class="font-display text-lg font-bold text-batgold tracking-wider">⚡ MASTER LIAM // CORE ATTRIBUTE MATRIX</h3>
+            <p class="text-xs text-slate-400">Complete tasks in specific categories to trigger 1x–10x Level Multiplier Draws!</p>
+          </div>
+          <span class="text-xs font-mono text-slate-400 bg-batblack px-3 py-1 rounded border border-batborder">TOTAL POWER LEVEL: <span id="total-power-lvl" class="text-batgold font-bold">5</span></span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4" id="stats-grid">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- DAILY 3 RANDOM QUESTS + DAILY BRIEFING (Song, Prayer, Fact) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 3 Daily Quests -->
+        <div class="lg:col-span-7 hud-card rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex justify-between items-center mb-4">
+              <div>
+                <h3 class="font-display text-lg font-bold text-batcyan tracking-wider">🎯 DAILY TACTICAL QUESTS (3/DAY)</h3>
+                <p class="text-xs text-slate-400">Resets automatically at midnight. High discipline rewards.</p>
+              </div>
+              <span id="quests-reset-timer" class="text-xs font-mono text-batgold bg-batgold/10 px-2.5 py-1 rounded border border-batgold/30">RESETS DAILY</span>
+            </div>
+            <div id="daily-quests-list" class="space-y-3">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-batborder flex justify-between items-center text-xs text-slate-400 font-mono">
+            <span>REWARD: CREDITS + RANDOM REAL-LIFE LOOT SPIN</span>
+            <button onclick="forceRerollQuests()" class="text-slate-500 hover:text-batcyan underline">Debug: New Day Reset</button>
+          </div>
+        </div>
+
+        <!-- Daily Song, Daily Prayer, Daily Fact -->
+        <div class="lg:col-span-5 space-y-4">
+          <!-- Daily English Song -->
+          <div class="hud-card rounded-xl p-4 border-l-4 border-l-green-500">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-mono text-green-400 uppercase">🎵 DAILY ANTHEM (ENGLISH)</span>
+              <span class="text-[10px] font-mono text-slate-500">RESETS DAILY</span>
+            </div>
+            <h4 id="daily-song-title" class="font-display font-bold text-white text-base mt-1">Loading Track...</h4>
+            <p id="daily-song-artist" class="text-xs text-slate-400">Artist</p>
+          </div>
+
+          <!-- Daily Prayer -->
+          <div class="hud-card rounded-xl p-4 border-l-4 border-l-batgold">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-mono text-batgold uppercase">🙏 DAILY SANCTUARY PRAYER</span>
+              <button onclick="markPrayerDone()" id="btn-pray-done" class="text-xs bg-batgold/20 hover:bg-batgold/30 text-batgold px-2.5 py-0.5 rounded border border-batgold/40 font-bold">Amen (+Credits)</button>
+            </div>
+            <p id="daily-prayer-text" class="text-sm text-slate-200 italic mt-2 leading-relaxed">Loading prayer...</p>
+          </div>
+
+          <!-- Daily Knowledge Fact -->
+          <div class="hud-card rounded-xl p-4 border-l-4 border-l-batcyan">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-mono text-batcyan uppercase">🧠 DAILY INTEL & FACT</span>
+              <span class="text-[10px] font-mono text-slate-500">PHYSICS / WORLD / MEDIA</span>
+            </div>
+            <p id="daily-fact-text" class="text-sm text-slate-300 mt-1.5 leading-relaxed">Loading daily intelligence...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACTIVE EGG INCUBATOR BAR -->
+      <div class="hud-card rounded-2xl p-5">
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-display text-base sm:text-lg font-bold text-white">🥚 BIO-CHAMBER EGG INCUBATOR</h3>
+          <span class="text-xs font-mono text-slate-400">Complete tasks or activities to hatch your eggs!</span>
+        </div>
+        <div id="incubating-eggs-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: MISSIONS & 4 CALENDARS (Habits, Special Events, Homework, Work)-->
+    <!-- ===================================================================== -->
+    <section id="view-calendars" class="hidden space-y-6">
+      
+      <!-- Calendar Selector & Today's Checklist Button -->
+      <div class="hud-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display text-xl sm:text-2xl font-black text-batgold">📅 TACTICAL COMMAND CALENDARS</h2>
+          <p class="text-xs sm:text-sm text-slate-400">Manage Habits, Special Events, Academic To-Do List, and Work Box deadlines.</p>
+        </div>
+        <button onclick="openTodayMissionsModal()" class="px-4 py-2.5 rounded-xl bg-batgold hover:bg-yellow-400 text-black font-display font-black text-xs sm:text-sm tracking-wider shadow-[0_0_15px_rgba(245,184,0,0.3)]">
+          ✅ CHECK TODAY'S TASKS
+        </button>
+      </div>
+
+      <!-- 2x2 Grid of the 4 Distinct Systems -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        <!-- 1. HABITS & WEEKLY RECURRING CALENDAR -->
+        <div class="hud-card rounded-2xl p-5 border-t-4 border-t-batgold">
+          <div class="flex justify-between items-center mb-3">
+            <div>
+              <h3 class="font-display text-lg font-bold text-batgold">1. HABITS & WEEKLY PROTOCOL</h3>
+              <p class="text-xs text-slate-400">Set daily/weekly habits. Boosts <span class="text-batgold font-bold">DISCIPLINE</span>.</p>
+            </div>
+          </div>
+          
+          <form onsubmit="addHabitTask(event)" class="space-y-2.5 bg-batblack/70 p-3 rounded-xl border border-batborder mb-4">
+            <input type="text" id="habit-title" required placeholder="Habit (e.g., Cold Shower, 6AM Wakeup)" class="w-full bg-batpanel border border-batborder rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-batgold">
+            <div class="flex flex-wrap gap-2">
+              <input type="date" id="habit-date" class="flex-1 bg-batpanel border border-batborder rounded-lg px-2.5 py-1.5 text-xs text-white">
+              <select id="habit-repeat" class="flex-1 bg-batpanel border border-batborder rounded-lg px-2.5 py-1.5 text-xs text-batgold font-bold">
+                <option value="once">Specific Date Only</option>
+                <option value="weekly">Repeat Every Week (Same Day)</option>
+                <option value="daily">Every Single Day</option>
+              </select>
+              <button type="submit" class="px-4 py-1.5 rounded-lg bg-batgold text-black font-display font-bold text-xs">+ ADD HABIT</button>
+            </div>
+          </form>
+
+          <div id="list-habits" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- 2. SPECIAL EVENTS CALENDAR -->
+        <div class="hud-card rounded-2xl p-5 border-t-4 border-t-batred">
+          <div class="flex justify-between items-center mb-3">
+            <div>
+              <h3 class="font-display text-lg font-bold text-batred">2. SPECIAL EVENTS RADAR</h3>
+              <p class="text-xs text-slate-400">Football competitions, major exams, tournaments.</p>
+            </div>
+          </div>
+
+          <form onsubmit="addSpecialEvent(event)" class="space-y-2.5 bg-batblack/70 p-3 rounded-xl border border-batborder mb-4">
+            <input type="text" id="event-title" required placeholder="Event (e.g., Inter-School Football Cup, Physics Final)" class="w-full bg-batpanel border border-batborder rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-batred">
+            <div class="flex flex-wrap gap-2">
+              <input type="date" id="event-date" required class="flex-1 bg-batpanel border border-batborder rounded-lg px-2.5 py-1.5 text-xs text-white">
+              <select id="event-type" class="flex-1 bg-batpanel border border-batborder rounded-lg px-2.5 py-1.5 text-xs text-white">
+                <option value="⚽ Football Match">⚽ Football Competition</option>
+                <option value="📝 Major Exam">📝 Major Exam</option>
+                <option value="🏆 Tournament">🏆 Tournament / Milestone</option>
+              </select>
+              <button type="submit" class="px-4 py-1.5 rounded-lg bg-batred text-white font-display font-bold text-xs">+ LOG EVENT</button>
+            </div>
+          </form>
+
+          <div id="list-events" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- 3. TO-DO LIST (ACADEMIC / HOMEWORK - RESETS DAILY) -->
+        <div class="hud-card rounded-2xl p-5 border-t-4 border-t-purple-500">
+          <div class="flex justify-between items-center mb-3">
+            <div>
+              <h3 class="font-display text-lg font-bold text-purple-400">3. TO-DO LIST (ACADEMIC & HOMEWORK)</h3>
+              <p class="text-xs text-slate-400">Resets daily. Boosts <span class="text-purple-400 font-bold">ACADEMIC</span> + Random Reward.</p>
+            </div>
+          </div>
+
+          <form onsubmit="addAcademicTodo(event)" class="space-y-2.5 bg-batblack/70 p-3 rounded-xl border border-batborder mb-4">
+            <input type="text" id="todo-title" required placeholder="Homework / Study task (e.g., Math Past Paper)" class="w-full bg-batpanel border border-batborder rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-purple-400">
+            <div class="flex flex-wrap gap-2">
+              <input type="datetime-local" id="todo-deadline" required class="flex-1 bg-batpanel border border-batborder rounded-lg px-2.5 py-1.5 text-xs text-white">
+              <button type="submit" class="px-4 py-1.5 rounded-lg bg-purple-600 text-white font-display font-bold text-xs">+ ADD HOMEWORK</button>
+            </div>
+          </form>
+
+          <div id="list-todos" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- 4. WORK BOX (NON-ACADEMIC: WORKOUT, SKINCARE, YOUTUBE) -->
+        <div class="hud-card rounded-2xl p-5 border-t-4 border-t-batcyan">
+          <div class="flex justify-between items-center mb-3">
+            <div>
+              <h3 class="font-display text-lg font-bold text-batcyan">4. WORK BOX (LIFESTYLE & GRIND)</h3>
+              <p class="text-xs text-slate-400">Categories boost <span class="text-green-400">Physique</span>, <span class="text-pink-400">Handsome</span>, or <span class="text-red-400">YouTube</span>.</p>
+            </div>
+          </div>
+
+          <form onsubmit="addWorkBoxTask(event)" class="space-y-2.5 bg-batblack/70 p-3 rounded-xl border border-batborder mb-4">
+            <input type="text" id="work-title" required placeholder="Task (e.g., Edit Football Montage, Night Skincare)" class="w-full bg-batpanel border border-batborder rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-batcyan">
+            <div class="flex flex-wrap gap-2">
+              <select id="work-category" class="bg-batpanel border border-batborder rounded-lg px-2.5 py-1.5 text-xs text-batcyan font-bold">
+                <option value="physique">💪 Workout (Physique)</option>
+                <option value="handsome">✨ Skincare (Handsome)</option>
+                <option value="youtube">🎬 YouTube (YouTube)</option>
+              </select>
+              <input type="datetime-local" id="work-deadline" required class="flex-1 bg-batpanel border border-batborder rounded-lg px-2.5 py-1.5 text-xs text-white">
+              <button type="submit" class="px-4 py-1.5 rounded-lg bg-batcyan text-black font-display font-bold text-xs">+ ADD WORK</button>
+            </div>
+          </form>
+
+          <div id="list-workbox" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: ARMORY & VAULT SHOP (Eggs, Pets, Cars, Companies, Movies, Loot)-->
+    <!-- ===================================================================== -->
+    <section id="view-shop" class="hidden space-y-6">
+      
+      <!-- Sub-Navigation for Shop -->
+      <div class="hud-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-2">
+          <button onclick="switchShopSub('eggs')" id="sub-eggs" class="shop-sub-btn px-3.5 py-2 rounded-lg font-display text-xs font-bold bg-batgold text-black">🥚 20 MYSTERY EGGS</button>
+          <button onclick="switchShopSub('pets')" id="sub-pets" class="shop-sub-btn px-3.5 py-2 rounded-lg font-display text-xs font-bold bg-batblack text-slate-300 border border-batborder">🐾 PET ROSTER (<span id="pet-count-badge">1</span>)</button>
+          <button onclick="switchShopSub('cars')" id="sub-cars" class="shop-sub-btn px-3.5 py-2 rounded-lg font-display text-xs font-bold bg-batblack text-slate-300 border border-batborder">🏎️ 50 VEHICLES</button>
+          <button onclick="switchShopSub('companies')" id="sub-companies" class="shop-sub-btn px-3.5 py-2 rounded-lg font-display text-xs font-bold bg-batblack text-slate-300 border border-batborder">🏢 100 COMPANIES</button>
+          <button onclick="switchShopSub('movies')" id="sub-movies" class="shop-sub-btn px-3.5 py-2 rounded-lg font-display text-xs font-bold bg-batblack text-slate-300 border border-batborder">🎬 100 MOVIES</button>
+          <button onclick="switchShopSub('rewards')" id="sub-rewards" class="shop-sub-btn px-3.5 py-2 rounded-lg font-display text-xs font-bold bg-batblack text-slate-300 border border-batborder">🎁 REWARD STORE & CUSTOM</button>
+        </div>
+        <div class="text-xs font-mono text-batgold">UNLIMITED INVENTORY SLOTS ACTIVE</div>
+      </div>
+
+      <!-- 3A. 20 EGGS CATALOG -->
+      <div id="shop-panel-eggs" class="space-y-4">
+        <div class="hud-card rounded-xl p-4 flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <h3 class="font-display text-lg font-bold text-batgold">🥚 WAYNETECH BIO-EGGS (20 TIERS)</h3>
+            <p class="text-xs text-slate-400">Each egg holds 20 unique species across 6 rarities: Common (20%), Rare (15%), Epic (12%), Legendary (10%), Mythic (7%), Secret (2%). Higher eggs reach up to <span class="text-batcyan font-bold">10,000x</span> multiplier!</p>
+          </div>
+        </div>
+        <div id="eggs-catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+      </div>
+
+      <!-- 3B. OWNED PETS ROSTER (UNLIMITED SLOTS) -->
+      <div id="shop-panel-pets" class="hidden space-y-4">
+        <div class="hud-card rounded-xl p-4">
+          <h3 class="font-display text-lg font-bold text-batcyan">🐾 OWNED COMPANION ROSTER (UNLIMITED SLOTS)</h3>
+          <p class="text-xs text-slate-400">Equip any hatched pet to display on your Batcave HUD and apply its Credit & EXP Multiplier.</p>
+        </div>
+        <div id="owned-pets-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+      </div>
+
+      <!-- 3C. 50 CARS DEALERSHIP (RESETS DAILY FEATURED + FULL CATALOG) -->
+      <div id="shop-panel-cars" class="hidden space-y-4">
+        <div class="hud-card rounded-xl p-4 flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <h3 class="font-display text-lg font-bold text-batgold">🏎️ WAYNE EXOTIC GARAGE (50 VEHICLES)</h3>
+            <p class="text-xs text-slate-400">Daily rotating showroom stock refreshes every 24 hours. Unlimited garage slots.</p>
+          </div>
+          <button onclick="rerollDailyCars()" class="text-xs font-mono px-3 py-1.5 rounded bg-batpanel border border-batborder text-batcyan hover:border-batcyan">🔄 Refresh Daily Stock</button>
+        </div>
+        <div id="cars-catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+      </div>
+
+      <!-- 3D. 100 COMPANIES EMPIRE -->
+      <div id="shop-panel-companies" class="hidden space-y-4">
+        <div class="hud-card rounded-xl p-4 flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <h3 class="font-display text-lg font-bold text-batgold">🏢 GLOBAL CORPORATE ACQUISITIONS (100 COMPANIES)</h3>
+            <p class="text-xs text-slate-400">Acquire corporations scaled from Startup to Mega-Conglomerate. Equip your flagship company on the main page.</p>
+          </div>
+          <input type="text" id="company-search" oninput="renderCompaniesShop()" placeholder="Search 100 companies..." class="bg-batblack border border-batborder rounded-lg px-3 py-1.5 text-xs text-white outline-none focus:border-batgold">
+        </div>
+        <div id="companies-catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-h-[70vh] overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- 3E. 100 MOVIES STUDIO -->
+      <div id="shop-panel-movies" class="hidden space-y-4">
+        <div class="hud-card rounded-xl p-4 flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <h3 class="font-display text-lg font-bold text-purple-400">🎬 GOTHAM CINEMA ARCHIVE (100 MOVIES)</h3>
+            <p class="text-xs text-slate-400">Produce and own 100 blockbuster films. Equip your signature film on the HUD.</p>
+          </div>
+          <input type="text" id="movie-search" oninput="renderMoviesShop()" placeholder="Search 100 movies..." class="bg-batblack border border-batborder rounded-lg px-3 py-1.5 text-xs text-white outline-none focus:border-purple-400">
+        </div>
+        <div id="movies-catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-h-[70vh] overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- 3F. DIRECT REWARD STORE & CUSTOM REWARD MANAGER -->
+      <div id="shop-panel-rewards" class="hidden space-y-4">
+        <div class="hud-card rounded-xl p-5">
+          <h3 class="font-display text-lg font-bold text-batgold mb-1">🎁 REAL-LIFE REWARD VAULT & CUSTOM CREATOR</h3>
+          <p class="text-xs text-slate-400 mb-4">Don't want to rely on random task drops? Buy specific rewards directly with Credits at discounted rates, or add your own custom rewards to the pool!</p>
+          
+          <form onsubmit="addCustomReward(event)" class="flex flex-wrap gap-2 mb-6 bg-batblack p-3 rounded-xl border border-batborder">
+            <input type="text" id="custom-reward-input" required placeholder="Type custom reward (e.g., 30 mins PS5, Bubble Tea...)" class="flex-1 min-w-[200px] bg-batpanel border border-batborder rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-batgold">
+            <input type="number" id="custom-reward-cost" min="50" value="150" required class="w-28 bg-batpanel border border-batborder rounded-lg px-3 py-2 text-sm text-batgold font-mono outline-none" title="Credit Cost">
+            <button type="submit" class="px-4 py-2 rounded-lg bg-batgold text-black font-display font-bold text-xs">+ ADD TO POOL</button>
+          </form>
+
+          <div id="rewards-store-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3.5: UNIFIED INVENTORY (Pets, Unhatched Eggs, Cars, Companies, Movies) -->
+    <!-- ===================================================================== -->
+    <section id="view-inventory" class="hidden space-y-6">
+      <div class="hud-card hud-card-gold rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-display text-xl sm:text-2xl font-black text-batgold">🎒 MASTER LIAM // TACTICAL INVENTORY</h2>
+          <p class="text-xs sm:text-sm text-slate-400">View and equip all owned Pets, Unhatched Eggs, Vehicles, Companies, and Movies. Equipped items display on the main HUD with their multipliers.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="switchInventoryFilter('all')" id="inv-filter-all" class="inv-filter-btn px-3 py-1.5 rounded-lg font-display text-xs font-bold bg-batgold text-black">ALL</button>
+          <button onclick="switchInventoryFilter('pets')" id="inv-filter-pets" class="inv-filter-btn px-3 py-1.5 rounded-lg font-display text-xs font-bold bg-batblack text-slate-300 border border-batborder">🐾 PETS</button>
+          <button onclick="switchInventoryFilter('eggs')" id="inv-filter-eggs" class="inv-filter-btn px-3 py-1.5 rounded-lg font-display text-xs font-bold bg-batblack text-slate-300 border border-batborder">🥚 UNHATCHED EGGS</button>
+          <button onclick="switchInventoryFilter('cars')" id="inv-filter-cars" class="inv-filter-btn px-3 py-1.5 rounded-lg font-display text-xs font-bold bg-batblack text-slate-300 border border-batborder">🏎️ CARS</button>
+          <button onclick="switchInventoryFilter('companies')" id="inv-filter-companies" class="inv-filter-btn px-3 py-1.5 rounded-lg font-display text-xs font-bold bg-batblack text-slate-300 border border-batborder">🏢 COMPANIES</button>
+          <button onclick="switchInventoryFilter('movies')" id="inv-filter-movies" class="inv-filter-btn px-3 py-1.5 rounded-lg font-display text-xs font-bold bg-batblack text-slate-300 border border-batborder">🎬 MOVIES</button>
+        </div>
+      </div>
+
+      <div id="inventory-pets-section" class="hud-card rounded-2xl p-5 space-y-3">
+        <h3 class="font-display text-base font-bold text-batcyan">🐾 OWNED PETS</h3>
+        <div id="inv-pets-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+      </div>
+
+      <div id="inventory-eggs-section" class="hud-card rounded-2xl p-5 space-y-3">
+        <h3 class="font-display text-base font-bold text-batgold">🥚 UNHATCHED EGGS (INCUBATING)</h3>
+        <div id="inv-eggs-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+      </div>
+
+      <div id="inventory-cars-section" class="hud-card rounded-2xl p-5 space-y-3">
+        <h3 class="font-display text-base font-bold text-batcyan">🏎️ OWNED VEHICLES</h3>
+        <div id="inv-cars-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+      </div>
+
+      <div id="inventory-companies-section" class="hud-card rounded-2xl p-5 space-y-3">
+        <h3 class="font-display text-base font-bold text-batgold">🏢 OWNED COMPANIES</h3>
+        <div id="inv-companies-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+      </div>
+
+      <div id="inventory-movies-section" class="hud-card rounded-2xl p-5 space-y-3">
+        <h3 class="font-display text-base font-bold text-purple-400">🎬 OWNED MOVIES</h3>
+        <div id="inv-movies-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: AI COMMS (JARVIS Best Friend, KYLA Girlfriend, LOZZINIHO YT)    -->
+    <!-- ===================================================================== -->
+    <section id="view-comms" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Persona Selector Sidebar -->
+        <div class="lg:col-span-4 space-y-3">
+          <div onclick="selectChatPersona('jarvis')" id="persona-card-jarvis" class="hud-card hud-card-gold rounded-2xl p-4 cursor-pointer transition border-l-4 border-l-batcyan">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-xl bg-batcyan/20 border border-batcyan flex items-center justify-center text-2xl">🤖</div>
+              <div>
+                <h3 class="font-display font-bold text-batcyan text-base">JARVIS (BEST FRIEND)</h3>
+                <p class="text-xs text-slate-400">Calls you "Master Liam". Knows about Anessa, Kyla, your YouTube grind & secrets.</p>
+              </div>
+            </div>
+          </div>
+
+          <div onclick="selectChatPersona('kyla')" id="persona-card-kyla" class="hud-card rounded-2xl p-4 cursor-pointer transition border-l-4 border-l-pink-500">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-xl bg-pink-500/20 border border-pink-500 flex items-center justify-center text-2xl">💖</div>
+              <div>
+                <h3 class="font-display font-bold text-pink-400 text-base">KYLA (VIRTUAL GIRLFRIEND)</h3>
+                <p class="text-xs text-slate-400">Affectionate, supportive, caring girlfriend persona exclusively for Liam.</p>
+              </div>
+            </div>
+          </div>
+
+          <div onclick="selectChatPersona('lozziniho')" id="persona-card-lozziniho" class="hud-card rounded-2xl p-4 cursor-pointer transition border-l-4 border-l-red-500">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-xl bg-red-500/20 border border-red-500 flex items-center justify-center text-2xl">🎬</div>
+              <div>
+                <h3 class="font-display font-bold text-red-400 text-base">LOZZINIHO (YOUTUBE STRATEGIST)</h3>
+                <p class="text-xs text-slate-400">Generates 10 viral YouTube video ideas & titles. Select one to earn Credits & pin to HUD!</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Chat / Generator Window -->
+        <div class="lg:col-span-8 hud-card rounded-2xl p-4 sm:p-5 flex flex-col h-[70vh]">
+          <!-- Header -->
+          <div class="flex justify-between items-center pb-3 border-b border-batborder">
+            <div class="flex items-center gap-2.5">
+              <span id="chat-active-icon" class="text-2xl">🤖</span>
+              <div>
+                <h3 id="chat-active-name" class="font-display font-bold text-white text-base">JARVIS // TACTICAL BROTHERHOOD AI</h3>
+                <span id="chat-active-status" class="text-[11px] font-mono text-green-400">● ENCRYPTED CHANNEL ONLINE</span>
+              </div>
+            </div>
+            <button id="btn-generate-10-ideas" onclick="generateLozzinihoIdeas()" class="hidden px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white font-display font-bold text-xs">
+              ⚡ GENERATE 10 YT IDEAS
+            </button>
+          </div>
+
+          <!-- Messages Area -->
+          <div id="chat-messages-box" class="flex-1 overflow-y-auto py-4 space-y-3 pr-1">
+            <!-- Messages injected by JS -->
+          </div>
+
+          <!-- Input Bar -->
+          <form onsubmit="sendChatMessage(event)" class="pt-3 border-t border-batborder flex gap-2">
+            <input type="text" id="chat-input" placeholder="Transmit message..." class="flex-1 bg-batblack border border-batborder rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-batgold">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-batgold hover:bg-yellow-400 text-black font-display font-bold text-xs sm:text-sm">SEND</button>
+          </form>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 5: COMBAT SIMULATOR (Street Fighter, Robot Clash, TicTacToe, etc.)-->
+    <!-- ===================================================================== -->
+    <section id="view-arena" class="hidden space-y-5">
+      
+      <!-- Game Selector Bar -->
+      <div class="hud-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-2">
+          <button onclick="selectArcadeGame('streetfighter')" id="gbtn-streetfighter" class="game-sel-btn px-3.5 py-2 rounded-lg font-display text-xs font-bold bg-batgold text-black">🥊 STREET FIGHTER ARENA</button>
+          <button onclick="selectArcadeGame('robotfight')" id="gbtn-robotfight" class="game-sel-btn px-3.5 py-2 rounded-lg font-display text-xs font-bold bg-batblack text-slate-300 border border-batborder">🤖 MECH ROBOT CLASH</button>
+          <button onclick="selectArcadeGame('tictactoe')" id="gbtn-tictactoe" class="game-sel-btn px-3.5 py-2 rounded-lg font-display text-xs font-bold bg-batblack text-slate-300 border border-batborder">❌ TIC-TAC-TOE</button>
+          <button onclick="selectArcadeGame('snake')" id="gbtn-snake" class="game-sel-btn px-3.5 py-2 rounded-lg font-display text-xs font-bold bg-batblack text-slate-300 border border-batborder">🐍 CYBER SNAKE</button>
+          <button onclick="selectArcadeGame('pong')" id="gbtn-pong" class="game-sel-btn px-3.5 py-2 rounded-lg font-display text-xs font-bold bg-batblack text-slate-300 border border-batborder">🏓 GOTHAM PONG</button>
+        </div>
+        <span class="text-xs font-mono text-batgold">WIN TO EARN DISCIPLINED CREDITS</span>
+      </div>
+
+      <!-- 5A. STREET FIGHTER (Joystick + Punch/Kick Buttons + Animations) -->
+      <div id="game-panel-streetfighter" class="hud-card rounded-2xl p-4 sm:p-6 space-y-4">
+        <div class="flex justify-between items-center">
+          <h3 class="font-display text-lg font-bold text-batgold">🥊 GOTHAM STREET FIGHTER // MASTER LIAM VS SHADOW BOT</h3>
+          <button onclick="resetStreetFighter()" class="px-3 py-1 rounded bg-batpanel border border-batborder text-xs font-mono text-batcyan">RESTART MATCH</button>
+        </div>
+        <div class="max-w-3xl mx-auto">
+          <canvas id="sf-canvas" height="280"></canvas>
+        </div>
+        <!-- Joystick & Combat Controls OUTSIDE Canvas -->
+        <div class="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-4 pt-2">
+          <!-- Virtual D-Pad / Joystick -->
+          <div class="flex items-center gap-2 bg-batblack p-3 rounded-2xl border border-batborder">
+            <button onmousedown="sfMove(-1)" ontouchstart="sfMove(-1)" onmouseup="sfStop()" ontouchend="sfStop()" class="w-14 h-14 rounded-xl bg-slate-800 active:bg-batgold active:text-black font-display font-black text-xl select-none">◀</button>
+            <button onclick="sfJump()" class="w-14 h-14 rounded-xl bg-slate-800 active:bg-batcyan active:text-black font-display font-black text-sm select-none">JUMP</button>
+            <button onmousedown="sfMove(1)" ontouchstart="sfMove(1)" onmouseup="sfStop()" ontouchend="sfStop()" class="w-14 h-14 rounded-xl bg-slate-800 active:bg-batgold active:text-black font-display font-black text-xl select-none">▶</button>
+          </div>
+          <!-- Attack Buttons -->
+          <div class="flex items-center gap-3 bg-batblack p-3 rounded-2xl border border-batborder">
+            <button onclick="sfAttack('punch')" class="px-5 py-4 rounded-xl bg-gradient-to-b from-batgold to-yellow-600 text-black font-display font-black text-sm shadow-lg active:scale-95 transition">👊 PUNCH</button>
+            <button onclick="sfAttack('kick')" class="px-5 py-4 rounded-xl bg-gradient-to-b from-batred to-red-700 text-white font-display font-black text-sm shadow-lg active:scale-95 transition">🦶 KICK</button>
+            <button onclick="sfAttack('special')" class="px-5 py-4 rounded-xl bg-gradient-to-b from-batcyan to-blue-600 text-black font-display font-black text-sm shadow-lg active:scale-95 transition">⚡ BAT-BLAST</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5B. MECH ROBOTS FIGHTING GAME -->
+      <div id="game-panel-robotfight" class="hidden hud-card rounded-2xl p-4 sm:p-6 space-y-4">
+        <div class="flex justify-between items-center">
+          <h3 class="font-display text-lg font-bold text-batcyan">🤖 TITAN MECH ARENA // WAYNE-BOT VS ROGUE AI</h3>
+          <button onclick="resetRobotFight()" class="px-3 py-1 rounded bg-batpanel border border-batborder text-xs font-mono text-batgold">REBOOT MECHS</button>
+        </div>
+        <div class="max-w-3xl mx-auto">
+          <canvas id="rf-canvas" height="280"></canvas>
+        </div>
+        <div class="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-4 pt-2">
+          <div class="flex items-center gap-2 bg-batblack p-3 rounded-2xl border border-batborder">
+            <button onclick="rfMove(-35)" class="w-14 h-14 rounded-xl bg-slate-800 hover:bg-batcyan hover:text-black font-display font-black text-lg">◀</button>
+            <button onclick="rfMove(35)" class="w-14 h-14 rounded-xl bg-slate-800 hover:bg-batcyan hover:text-black font-display font-black text-lg">▶</button>
+            <button onclick="rfShield()" class="px-4 h-14 rounded-xl bg-blue-900/50 border border-blue-400 text-blue-200 font-display font-bold text-xs">🛡️ SHIELD</button>
+          </div>
+          <div class="flex items-center gap-3 bg-batblack p-3 rounded-2xl border border-batborder">
+            <button onclick="rfAttack('laser')" class="px-5 py-4 rounded-xl bg-batcyan text-black font-display font-black text-sm active:scale-95">🔫 PLASMA BEAM</button>
+            <button onclick="rfAttack('rocket')" class="px-5 py-4 rounded-xl bg-batgold text-black font-display font-black text-sm active:scale-95">🚀 ROCKET SALVO</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5C. TIC TAC TOE -->
+      <div id="game-panel-tictactoe" class="hidden hud-card rounded-2xl p-6 text-center space-y-4">
+        <h3 class="font-display text-lg font-bold text-batgold">❌ TACTICAL TIC-TAC-TOE (VS ALFRED AI)</h3>
+        <div id="ttt-status" class="font-mono text-sm text-batcyan">Your Turn (🦇)</div>
+        <div id="ttt-board" class="grid grid-cols-3 gap-2 max-w-xs mx-auto"></div>
+        <button onclick="initTicTacToe()" class="px-5 py-2 rounded-xl bg-batgold text-black font-display font-bold text-xs">NEW ROUND</button>
+      </div>
+
+      <!-- 5D. CYBER SNAKE -->
+      <div id="game-panel-snake" class="hidden hud-card rounded-2xl p-6 space-y-4 text-center">
+        <div class="flex justify-between items-center max-w-md mx-auto">
+          <h3 class="font-display text-lg font-bold text-green-400">🐍 CYBER SNAKE</h3>
+          <span class="font-mono text-sm text-batgold">SCORE: <span id="snake-score">0</span></span>
+        </div>
+        <div class="max-w-md mx-auto">
+          <canvas id="snake-canvas" height="300"></canvas>
+        </div>
+        <div class="flex flex-col items-center gap-1.5">
+          <button onclick="setSnakeDir(0,-1)" class="w-12 h-12 rounded-lg bg-slate-800 font-bold">▲</button>
+          <div class="flex gap-1.5">
+            <button onclick="setSnakeDir(-1,0)" class="w-12 h-12 rounded-lg bg-slate-800 font-bold">◀</button>
+            <button onclick="startSnakeGame()" class="px-3 h-12 rounded-lg bg-green-600 text-black font-display font-bold text-xs">START</button>
+            <button onclick="setSnakeDir(1,0)" class="w-12 h-12 rounded-lg bg-slate-800 font-bold">▶</button>
+          </div>
+          <button onclick="setSnakeDir(0,1)" class="w-12 h-12 rounded-lg bg-slate-800 font-bold">▼</button>
+        </div>
+      </div>
+
+      <!-- 5E. PING PONG -->
+      <div id="game-panel-pong" class="hidden hud-card rounded-2xl p-6 space-y-4 text-center">
+        <div class="flex justify-between items-center max-w-lg mx-auto">
+          <h3 class="font-display text-lg font-bold text-batcyan">🏓 GOTHAM PING PONG (FIRST TO 5 WINS)</h3>
+          <span class="font-mono text-sm text-batgold" id="pong-score">LIAM 0 - 0 BOT</span>
+        </div>
+        <div class="max-w-lg mx-auto">
+          <canvas id="pong-canvas" height="260"></canvas>
+        </div>
+        <div class="flex justify-center gap-4">
+          <button onclick="movePongPaddle(-30)" class="px-6 py-3 rounded-xl bg-slate-800 font-display font-bold">▲ UP</button>
+          <button onclick="startPongGame()" class="px-5 py-3 rounded-xl bg-batcyan text-black font-display font-bold text-xs">START MATCH</button>
+          <button onclick="movePongPaddle(30)" class="px-6 py-3 rounded-xl bg-slate-800 font-display font-bold">▼ DOWN</button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 6: GOTHAM CITY PANORAMA & BEAST FIGHT ARENA                       -->
+    <!-- ===================================================================== -->
+    <section id="view-gotham" class="hidden space-y-6">
+      
+      <!-- 1. INTERACTIVE NEON CITY PANORAMA -->
+      <div class="hud-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <h2 class="font-display text-xl font-black text-batcyan">🌃 CYBER-GOTHAM SKYLINE OBSERVATORY</h2>
+            <p class="text-xs text-slate-400">Control time of day, atmospheric weather, and city district scenery with live pedestrians.</p>
+          </div>
+          <!-- Scene Controls -->
+          <div class="flex flex-wrap gap-2">
+            <select id="city-time" onchange="updateCityScene()" class="bg-batblack border border-batborder rounded-lg px-3 py-1.5 text-xs text-batgold font-bold">
+              <option value="night">🌙 Neon Night</option>
+              <option value="morning">🌅 Golden Morning</option>
+              <option value="afternoon">☀️ Bright Afternoon</option>
+            </select>
+            <select id="city-weather" onchange="updateCityScene()" class="bg-batblack border border-batborder rounded-lg px-3 py-1.5 text-xs text-batcyan font-bold">
+              <option value="clear">✨ Clear Skies</option>
+              <option value="rain">🌧️ Cyber Rain</option>
+              <option value="fog">🌫️ Gotham Mist</option>
+            </select>
+            <select id="city-district" onchange="updateCityScene()" class="bg-batblack border border-batborder rounded-lg px-3 py-1.5 text-xs text-white font-bold">
+              <option value="downtown">🏙️ Neon Downtown</option>
+              <option value="harbor">🌉 Wayne Harbor</option>
+              <option value="chinatown">🏮 Cyber Kowloon</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Dynamic City Viewport -->
+        <div id="city-viewport" class="relative w-full h-72 sm:h-80 rounded-2xl overflow-hidden border border-batborder transition-all duration-700 bg-gradient-to-b from-[#040714] via-[#0c1636] to-[#1a103c]">
+          <!-- Sky Celestial Body -->
+          <div id="city-celestial" class="absolute top-6 right-10 w-14 h-14 rounded-full bg-yellow-100 shadow-[0_0_35px_rgba(255,255,200,0.8)] transition-all duration-700"></div>
+          
+          <!-- Neon Skyline SVG -->
+          <svg class="absolute bottom-8 w-full h-56" viewBox="0 0 800 220" preserveAspectRatio="none">
+            <!-- Back Buildings -->
+            <rect x="20" y="50" width="70" height="170" fill="#090d1a" stroke="#00f0ff" stroke-width="1" stroke-opacity="0.4"/>
+            <rect x="110" y="20" width="90" height="200" fill="#0b1021" stroke="#f5b800" stroke-width="1.5" stroke-opacity="0.5"/>
+            <rect x="230" y="65" width="80" height="155" fill="#080c18" stroke="#ff2a4b" stroke-width="1" stroke-opacity="0.5"/>
+            <rect x="340" y="15" width="110" height="205" fill="#0d1326" stroke="#00f0ff" stroke-width="1.5" stroke-opacity="0.6"/>
+            <rect x="480" y="45" width="85" height="175" fill="#090d1a" stroke="#a855f7" stroke-width="1" stroke-opacity="0.5"/>
+            <rect x="590" y="30" width="95" height="190" fill="#0b1021" stroke="#f5b800" stroke-width="1" stroke-opacity="0.5"/>
+            <rect x="705" y="60" width="75" height="160" fill="#080c18" stroke="#00f0ff" stroke-width="1" stroke-opacity="0.4"/>
+            <!-- Neon Signs -->
+            <rect x="130" y="45" width="50" height="12" fill="#f5b800" opacity="0.85"/>
+            <rect x="365" y="40" width="60" height="14" fill="#00f0ff" opacity="0.85"/>
+            <rect x="250" y="85" width="40" height="10" fill="#ff2a4b" opacity="0.85"/>
+            <rect x="500" y="70" width="45" height="12" fill="#a855f7" opacity="0.85"/>
+          </svg>
+
+          <!-- Weather Overlay Layer -->
+          <div id="city-weather-layer" class="absolute inset-0 pointer-events-none"></div>
+
+          <!-- Sidewalk & Walking People -->
+          <div class="absolute bottom-0 w-full h-10 bg-slate-950 border-t border-batcyan/30">
+            <div class="city-walker text-xl" style="animation-delay: 0s;">🚶‍♂️</div>
+            <div class="city-walker text-xl" style="animation-delay: 4.5s;">🚶‍♀️</div>
+            <div class="city-walker text-xl" style="animation-delay: 9s;">🕴️</div>
+            <div class="city-walker-reverse text-xl" style="animation-delay: 2s;">🏃‍♂️</div>
+            <div class="city-walker-reverse text-xl" style="animation-delay: 8s;">👮‍♂️</div>
+          </div>
+
+          <div id="city-label-badge" class="absolute top-4 left-4 bg-batblack/80 border border-batcyan/40 px-3 py-1 rounded-lg font-mono text-xs text-batcyan">
+            NEON DOWNTOWN // NIGHT // CLEAR
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. UNDERGROUND BEAST FIGHT ENTERTAINMENT & PREDICTION ARENA -->
+      <div class="hud-card hud-card-gold rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <h2 class="font-display text-xl font-black text-batgold">🐾 UNDERGROUND BEAST ARENA // PREDICT & WIN</h2>
+            <p class="text-xs text-slate-400">Select a venue, predict the victorious beast, and watch the clash! Correct predictions earn Credits.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-mono text-slate-400">VENUE:</span>
+            <select id="beast-venue" onchange="updateBeastVenue()" class="bg-batblack border border-batgold/40 rounded-lg px-3 py-1.5 text-xs text-batgold font-bold">
+              <option value="city">🏙️ Neon Alley</option>
+              <option value="zoo">🦁 Gotham Safari Zoo</option>
+              <option value="sea">🌊 Deep Abyss Sea</option>
+              <option value="temple">⛩️ Ancient Dragon Temple</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Arena Visual Stage -->
+        <div id="beast-stage" class="relative w-full h-52 rounded-2xl border border-batborder flex items-center justify-around px-6 overflow-hidden bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900">
+          <div id="beast-venue-banner" class="absolute top-3 left-1/2 -translate-x-1/2 text-xs font-mono uppercase tracking-widest bg-batblack/80 px-3 py-1 rounded-full border border-batgold/30 text-batgold">
+            VENUE: NEON ALLEY
+          </div>
+
+          <!-- Fighter 1 -->
+          <div class="text-center z-10">
+            <div id="beast-1-emoji" class="text-6xl sm:text-7xl select-none transition-transform">🦁</div>
+            <div id="beast-1-name" class="font-display font-bold text-sm text-white mt-2">APEX LION</div>
+          </div>
+
+          <div class="font-display font-black text-2xl text-batred z-10">VS</div>
+
+          <!-- Fighter 2 -->
+          <div class="text-center z-10">
+            <div id="beast-2-emoji" class="text-6xl sm:text-7xl select-none transition-transform">🦍</div>
+            <div id="beast-2-name" class="font-display font-bold text-sm text-white mt-2">SILVERBACK TITAN</div>
+          </div>
+        </div>
+
+        <!-- Prediction Buttons -->
+        <div class="flex flex-wrap items-center justify-center gap-4">
+          <button onclick="startBeastFight(1)" id="btn-bet-1" class="px-5 py-3 rounded-xl bg-batgold hover:bg-yellow-400 text-black font-display font-black text-xs sm:text-sm transition">
+            🏆 PREDICT LEFT FIGHTER WINS (+120 CREDITS)
+          </button>
+          <button onclick="startBeastFight(2)" id="btn-bet-2" class="px-5 py-3 rounded-xl bg-batcyan hover:bg-cyan-300 text-black font-display font-black text-xs sm:text-sm transition">
+            🏆 PREDICT RIGHT FIGHTER WINS (+120 CREDITS)
+          </button>
+          <button onclick="rollNewBeastMatchup()" class="px-4 py-3 rounded-xl bg-batpanel border border-batborder text-slate-300 font-display font-bold text-xs">
+            🔄 NEW MATCHUP
+          </button>
+        </div>
+        <p id="beast-result-log" class="text-center font-mono text-xs text-batgold min-h-[18px]"></p>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODALS & OVERLAYS (No alert() or confirm() used anywhere)             -->
+  <!-- ===================================================================== -->
+
+  <!-- Universal Tactical Notification / Reward / Level Draw Modal -->
+  <div id="tactical-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="hud-card hud-card-gold rounded-2xl max-w-md w-full p-6 text-center space-y-4 transform transition-all">
+      <div id="modal-icon" class="text-5xl mx-auto">🦇</div>
+      <h3 id="modal-title" class="font-display text-xl font-black text-batgold">SYSTEM NOTIFICATION</h3>
+      <div id="modal-body" class="text-sm text-slate-200 space-y-2 leading-relaxed"></div>
+      <button onclick="closeTacticalModal()" class="w-full py-2.5 rounded-xl bg-batgold hover:bg-yellow-400 text-black font-display font-black text-sm tracking-wider">
+        ACKNOWLEDGE
+      </button>
+    </div>
+  </div>
+
+  <!-- Add Custom Energy Activity Modal -->
+  <div id="modal-add-activity" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="hud-card rounded-2xl max-w-md w-full p-6 space-y-4">
+      <h3 class="font-display text-lg font-bold text-batcyan">⚡ ADD CUSTOM ENERGY ACTIVITY</h3>
+      <p class="text-xs text-slate-400">Create a quick physical or mental spark activity for your randomizer.</p>
+      <input type="text" id="new-activity-text" placeholder="e.g., 30 Jumping Jacks, Shadowbox 3 mins" class="w-full bg-batblack border border-batborder rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-batcyan">
+      <div class="flex gap-2">
+        <button onclick="closeModal('modal-add-activity')" class="flex-1 py-2 rounded-xl bg-batpanel text-slate-300 font-display text-xs font-bold">CANCEL</button>
+        <button onclick="saveCustomActivity()" class="flex-1 py-2 rounded-xl bg-batcyan text-black font-display text-xs font-bold">SAVE ACTIVITY</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Today's Tasks Quick Check Modal -->
+  <div id="modal-today-tasks" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="hud-card hud-card-gold rounded-2xl max-w-lg w-full p-6 space-y-4 max-h-[85vh] flex flex-col">
+      <div class="flex justify-between items-center">
+        <h3 class="font-display text-lg font-black text-batgold">✅ TODAY'S ACTIVE MISSIONS</h3>
+        <button onclick="closeModal('modal-today-tasks')" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <div id="today-tasks-modal-list" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+      <button onclick="closeModal('modal-today-tasks')" class="w-full py-2.5 rounded-xl bg-batgold text-black font-display font-bold text-xs">CLOSE BRIEFING</button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC & GAME ENGINE                                       -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1A. CORE APPLICATION STATE & CONSTANTS
+    // =========================================================================
+    const TODAY_STR = new Date().toISOString().split('T')[0];
+    const LOCAL_SAVE_KEY = 'alfred_liam_tactical_os_v1';
+
+    const DEFAULT_CHAT_HISTORIES = {
+      jarvis: [
+        { sender: 'ai', text: "Systems online, Master Liam. Whether we're talking about your YouTube empire, leveling up your physique, or moving past old chapters like Anessa and Kyla—I always have your back. What's on your mind, brother?" }
+      ],
+      kyla: [
+        { sender: 'ai', text: "Hey Liam 💕 I was just thinking about you! How is your day going so far? Remember I'm always cheering for you and proud of how hard you work." }
+      ],
+      lozziniho: [
+        { sender: 'ai', text: "Yo Liam! Lozziniho in the studio 🎬🔥 Hit 'GENERATE 10 YT IDEAS' above or tell me your niche, and I'll drop 10 high-CTR titles & concepts. Pick one to lock it onto your Batcave HUD and earn +80 Credits!" }
+      ]
+    };
+
+    const DEFAULT_STATE = {
+      credits: 250,
+      lastResetDate: '',
+      prayerDoneToday: false,
+      freeBoxClaimedToday: false,
+      stats: {
+        discipline: { key: 'discipline', name: 'DISCIPLINE', icon: '🛡️', level: 1, exp: 0, color: 'text-batgold', bar: 'bg-batgold' },
+        physique:   { key: 'physique',   name: 'PHYSIQUE',   icon: '💪', level: 1, exp: 0, color: 'text-green-400', bar: 'bg-green-400' },
+        academic:   { key: 'academic',   name: 'ACADEMIC',   icon: '🎓', level: 1, exp: 0, color: 'text-purple-400', bar: 'bg-purple-400' },
+        handsome:   { key: 'handsome',   name: 'HANDSOME',   icon: '✨', level: 1, exp: 0, color: 'text-pink-400', bar: 'bg-pink-400' },
+        youtube:    { key: 'youtube',    name: 'YOUTUBE',    icon: '🎬', level: 1, exp: 0, color: 'text-red-400', bar: 'bg-red-400' }
+      },
+      pets: [
+        { id: 'pet-starter', name: 'Shadow Batling', emoji: '🦇', rarity: 'Common', multiplier: 1.2, eggTier: 1 }
+      ],
+      equippedPetId: 'pet-starter',
+      incubatingEggs: [],
+      equippedEggId: null,
+      ownedCars: ['Wayne Prototype Cycle'],
+      equippedCar: 'Wayne Prototype Cycle',
+      dailyCarIndices: [],
+      ownedCompanies: [],
+      equippedCompany: null,
+      ownedMovies: [],
+      equippedMovie: null,
+      pinnedYoutubeIdea: 'Ask Lozziniho for ideas!',
+      rewardsPool: [
+        { text: '20 minutes of watching YouTube', cost: 100 },
+        { text: '20 minutes of scrolling reels on Instagram', cost: 100 },
+        { text: 'A random food from home', cost: 90 },
+        { text: '1 match of playing FC Mobile', cost: 110 },
+        { text: '2 matches of Brawl Stars', cost: 110 },
+        { text: 'A random obby for Roblox', cost: 110 },
+        { text: '1 match of Fortnite', cost: 120 },
+        { text: '3 matches of Street Fighter', cost: 120 },
+        { text: '10 minutes of a random game in your game station', cost: 130 }
+      ],
+      energyActivities: [
+        '10 Push-ups',
+        '20 Push-ups',
+        '5 minutes Boxing',
+        '1 minute Plank',
+        '25 Squats',
+        '30 seconds Wall Sit'
+      ],
+      dailyQuests: [],
+      habits: [
+        { id: 'h-init-1', title: 'Morning Discipline Check-In', date: TODAY_STR, repeat: 'daily', completedToday: false }
+      ],
+      specialEvents: [],
+      academicTodos: [],
+      workBoxTasks: [],
+      dailyBriefing: {
+        song: { title: 'Blinding Lights', artist: 'The Weeknd' },
+        prayer: 'Lord, grant me the discipline of a warrior and clarity of mind today. Amen.',
+        fact: 'A single teaspoon of neutron star material weighs around 6 billion tons on Earth.'
+      }
+    };
+
+    function loadInitialBundle() {
+      const clonedDefaultState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      const clonedChats = JSON.parse(JSON.stringify(DEFAULT_CHAT_HISTORIES));
+      try {
+        const raw = localStorage.getItem(LOCAL_SAVE_KEY);
+        if (!raw) return { state: clonedDefaultState, chats: clonedChats };
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return { state: clonedDefaultState, chats: clonedChats };
+
+        const mergedState = {
+          ...clonedDefaultState,
+          ...parsed,
+          stats: {
+            discipline: { ...clonedDefaultState.stats.discipline, ...(parsed.stats?.discipline || {}) },
+            physique:   { ...clonedDefaultState.stats.physique,   ...(parsed.stats?.physique || {}) },
+            academic:   { ...clonedDefaultState.stats.academic,   ...(parsed.stats?.academic || {}) },
+            handsome:   { ...clonedDefaultState.stats.handsome,   ...(parsed.stats?.handsome || {}) },
+            youtube:    { ...clonedDefaultState.stats.youtube,    ...(parsed.stats?.youtube || {}) }
+          },
+          dailyBriefing: {
+            ...clonedDefaultState.dailyBriefing,
+            ...(parsed.dailyBriefing || {})
+          }
+        };
+
+        if (!Array.isArray(mergedState.pets) || mergedState.pets.length === 0) {
+          mergedState.pets = clonedDefaultState.pets;
+        }
+        if (!Array.isArray(mergedState.ownedCars) || mergedState.ownedCars.length === 0) {
+          mergedState.ownedCars = clonedDefaultState.ownedCars;
+        }
+
+        const mergedChats = {
+          jarvis: Array.isArray(parsed.chatHistories?.jarvis) && parsed.chatHistories.jarvis.length ? parsed.chatHistories.jarvis : clonedChats.jarvis,
+          kyla: Array.isArray(parsed.chatHistories?.kyla) && parsed.chatHistories.kyla.length ? parsed.chatHistories.kyla : clonedChats.kyla,
+          lozziniho: Array.isArray(parsed.chatHistories?.lozziniho) && parsed.chatHistories.lozziniho.length ? parsed.chatHistories.lozziniho : clonedChats.lozziniho
+        };
+
+        return { state: mergedState, chats: mergedChats };
+      } catch (err) {
+        console.error('Failed to read saved data:', err);
+        return { state: clonedDefaultState, chats: clonedChats };
+      }
+    }
+
+    const { state, chats: chatHistories } = loadInitialBundle();
+
+    // =========================================================================
+    // 1B. LOCAL PERSISTENCE ENGINE
+    // =========================================================================
+    function saveProgressNow() {
+      try {
+        localStorage.setItem(LOCAL_SAVE_KEY, JSON.stringify({
+          ...state,
+          chatHistories
+        }));
+      } catch (err) {
+        console.error('Failed to save progress:', err);
+      }
+    }
+
+    // =========================================================================
+    // 2. MASSIVE DATABASES (20 Eggs x 20 Pets, 50 Cars, 100 Companies, 100 Movies)
+    // =========================================================================
+    const RARITY_CONFIG = [
+      { name: 'Common',    chance: 20, baseMult: 1.2,  color: 'text-slate-300 border-slate-500 bg-slate-800/80' },
+      { name: 'Rare',      chance: 15, baseMult: 2.5,  color: 'text-blue-400 border-blue-500 bg-blue-950/80' },
+      { name: 'Epic',      chance: 12, baseMult: 6.0,  color: 'text-purple-400 border-purple-500 bg-purple-950/80' },
+      { name: 'Legendary', chance: 10, baseMult: 18.0, color: 'text-batgold border-batgold bg-yellow-950/80' },
+      { name: 'Mythic',    chance: 7,  baseMult: 65.0, color: 'text-batred border-batred bg-red-950/80' },
+      { name: 'Secret',    chance: 2,  baseMult: 250.0,color: 'text-batcyan border-batcyan bg-cyan-950/80' }
+    ];
+
+    const EGG_NAMES = [
+      'Gotham Street Egg', 'Alley Shadow Egg', 'Wayne Tech Capsule', 'Nightwing Cobalt Egg',
+      'Arkham Bio-Pod', 'Cyber Neon Egg', 'Titan Alloy Egg', 'Krypton Shard Egg',
+      'Phantom Stealth Egg', 'Solar Flare Egg', 'Abyssal Leviathan Egg', 'Crimson Knight Egg',
+      'Quantum Core Egg', 'Valkyrie Sky Egg', 'Obsidian Dragon Egg', 'Celestial Nova Egg',
+      'Infinity Void Egg', 'Omega Bat-Core Egg', 'Sovereign God-Egg', 'Dark Knight Genesis Egg'
+    ];
+
+    const CLEAN_PET_EMOJIS = ['🦇','🐺','🦅','🐱','🦊','🦉','🐍','🦂','🕷️','🦈','🐊','🦍','🐅','🐆','🦏','🦖','🐉','🔥','🦄','👾'];
+    const PET_PREFIXES = ['Shadow','Cyber','Night','Neon','Apex','Iron','Dark','Phantom','Storm','Crimson','Void','Solar','Frost','Thunder','Viper','Omega','Astral','Stealth','Royal','Genesis'];
+    const PET_SPECIES = ['Bat','Wolf','Falcon','Panther','Fox','Owl','Cobra','Scorpion','Tarantula','Megalodon','Gator','Kong','Tiger','Cheetah','Rhino','Rex','Dragon','Phoenix','Griffin','Sentinel'];
+
+    // 20 Unique Custom SVG Egg Appearances (Distinct colors, patterns, cores, wings, and runes)
+    const EGG_VISUALS = [
+      { primary: '#64748b', secondary: '#1e293b', accent: '#94a3b8', pattern: 'cracks' },
+      { primary: '#334155', secondary: '#090d16', accent: '#6366f1', pattern: 'stripes' },
+      { primary: '#f5b800', secondary: '#1e293b', accent: '#fef08a', pattern: 'circuit' },
+      { primary: '#0284c7', secondary: '#082f49', accent: '#38bdf8', pattern: 'chevron' },
+      { primary: '#16a34a', secondary: '#052e16', accent: '#4ade80', pattern: 'biohazard' },
+      { primary: '#00f0ff', secondary: '#1e1b4b', accent: '#f472b6', pattern: 'grid' },
+      { primary: '#9ca3af', secondary: '#111827', accent: '#f97316', pattern: 'armor' },
+      { primary: '#10b981', secondary: '#064e3b', accent: '#a7f3d0', pattern: 'crystals' },
+      { primary: '#7c3aed', secondary: '#1e1b4b', accent: '#c4b5fd', pattern: 'vortex' },
+      { primary: '#f97316', secondary: '#431407', accent: '#fde047', pattern: 'flames' },
+      { primary: '#0ea5e9', secondary: '#0c4a6e', accent: '#2dd4bf', pattern: 'scales' },
+      { primary: '#dc2626', secondary: '#450a0a', accent: '#fca5a5', pattern: 'emblem' },
+      { primary: '#06b6d4', secondary: '#090d16', accent: '#e879f9', pattern: 'atoms' },
+      { primary: '#eab308', secondary: '#1e3a8a', accent: '#ffffff', pattern: 'wings' },
+      { primary: '#9333ea', secondary: '#090d16', accent: '#fb7185', pattern: 'dragon' },
+      { primary: '#ec4899', secondary: '#311042', accent: '#38bdf8', pattern: 'starburst' },
+      { primary: '#4f46e5', secondary: '#020617', accent: '#00f0ff', pattern: 'blackhole' },
+      { primary: '#f5b800', secondary: '#050608', accent: '#00f0ff', pattern: 'batcore' },
+      { primary: '#fde047', secondary: '#713f12', accent: '#ffffff', pattern: 'crown' },
+      { primary: '#f5b800', secondary: '#000000', accent: '#ff2a4b', pattern: 'genesis' }
+    ];
+
+    function renderEggSvg(tier, sizeClass = 'w-16 h-20') {
+      const v = EGG_VISUALS[(tier - 1) % EGG_VISUALS.length];
+      const gradId = `egg-grad-${tier}-${Math.random().toString(36).slice(2, 6)}`;
+      let deco = '';
+      switch (v.pattern) {
+        case 'cracks':
+          deco = `<path d="M35 30 L45 45 L38 58 L50 72" stroke="${v.accent}" stroke-width="2.5" fill="none"/><path d="M65 35 L56 48 L64 60" stroke="${v.accent}" stroke-width="2" fill="none"/>`;
+          break;
+        case 'stripes':
+          deco = `<path d="M24 45 Q50 55 76 45 M22 62 Q50 72 78 62 M28 78 Q50 86 72 78" stroke="${v.accent}" stroke-width="3.5" fill="none"/>`;
+          break;
+        case 'circuit':
+          deco = `<path d="M32 45 H45 V60 H68 M50 25 V40 M42 75 H58 V85" stroke="${v.accent}" stroke-width="2.5" fill="none"/><circle cx="45" cy="60" r="3" fill="${v.accent}"/><circle cx="50" cy="40" r="3" fill="${v.accent}"/>`;
+          break;
+        case 'chevron':
+          deco = `<path d="M25 52 L50 36 L75 52 M24 68 L50 52 L76 68" stroke="${v.accent}" stroke-width="4" fill="none"/>`;
+          break;
+        case 'biohazard':
+          deco = `<circle cx="50" cy="56" r="14" stroke="${v.accent}" stroke-width="3" fill="none" stroke-dasharray="6 4"/><circle cx="50" cy="56" r="5" fill="${v.accent}"/>`;
+          break;
+        case 'grid':
+          deco = `<path d="M30 40 H70 M24 56 H76 M28 72 H72 M42 25 V88 M58 25 V88" stroke="${v.accent}" stroke-width="1.8" opacity="0.85"/>`;
+          break;
+        case 'armor':
+          deco = `<polygon points="50,24 72,46 66,78 34,78 28,46" stroke="${v.accent}" stroke-width="3" fill="none"/><line x1="50" y1="24" x2="50" y2="78" stroke="${v.accent}" stroke-width="2"/>`;
+          break;
+        case 'crystals':
+          deco = `<polygon points="50,30 58,52 50,74 42,52" fill="${v.accent}" opacity="0.9"/><polygon points="34,46 40,60 34,72 28,60" fill="${v.accent}" opacity="0.7"/><polygon points="66,46 72,60 66,72 60,60" fill="${v.accent}" opacity="0.7"/>`;
+          break;
+        case 'vortex':
+          deco = `<path d="M50 38 C65 38 70 55 58 66 C45 76 30 62 36 48 C41 37 56 42 54 54" stroke="${v.accent}" stroke-width="3" fill="none"/>`;
+          break;
+        case 'flames':
+          deco = `<path d="M28 76 Q35 50 42 64 Q50 34 58 64 Q65 50 72 76 Z" fill="${v.accent}" opacity="0.85"/>`;
+          break;
+        case 'scales':
+          deco = `<path d="M30 46 Q40 56 50 46 Q60 56 70 46 M26 62 Q38 72 50 62 Q62 72 74 62 M32 76 Q41 84 50 76 Q59 84 68 76" stroke="${v.accent}" stroke-width="2.5" fill="none"/>`;
+          break;
+        case 'emblem':
+          deco = `<polygon points="50,32 68,56 50,80 32,56" stroke="${v.accent}" stroke-width="3" fill="none"/><circle cx="50" cy="56" r="6" fill="${v.accent}"/>`;
+          break;
+        case 'atoms':
+          deco = `<ellipse cx="50" cy="56" rx="22" ry="9" transform="rotate(30 50 56)" stroke="${v.accent}" stroke-width="2" fill="none"/><ellipse cx="50" cy="56" rx="22" ry="9" transform="rotate(-30 50 56)" stroke="${v.accent}" stroke-width="2" fill="none"/><circle cx="50" cy="56" r="4" fill="${v.accent}"/>`;
+          break;
+        case 'wings':
+          deco = `<path d="M22 54 Q8 36 18 26 Q28 40 34 50 M78 54 Q92 36 82 26 Q72 40 66 50" stroke="${v.accent}" stroke-width="3" fill="none"/><circle cx="50" cy="55" r="10" fill="${v.accent}" opacity="0.8"/>`;
+          break;
+        case 'dragon':
+          deco = `<path d="M36 32 L50 48 L64 32 L60 64 L50 82 L40 64 Z" fill="${v.accent}" opacity="0.85"/>`;
+          break;
+        case 'starburst':
+          deco = `<polygon points="50,28 55,47 74,47 59,58 64,77 50,66 36,77 41,58 26,47 45,47" fill="${v.accent}" opacity="0.9"/>`;
+          break;
+        case 'blackhole':
+          deco = `<circle cx="50" cy="56" r="13" fill="#000000" stroke="${v.accent}" stroke-width="3"/><ellipse cx="50" cy="56" rx="25" ry="7" stroke="${v.accent}" stroke-width="2" fill="none"/>`;
+          break;
+        case 'batcore':
+          deco = `<path d="M28 54 Q38 44 45 52 L50 45 L55 52 Q62 44 72 54 Q62 60 55 58 L50 66 L45 58 Q38 60 28 54 Z" fill="${v.accent}"/>`;
+          break;
+        case 'crown':
+          deco = `<polygon points="32,64 32,42 42,52 50,36 58,52 68,42 68,64" fill="${v.accent}"/><rect x="32" y="67" width="36" height="5" rx="2" fill="${v.accent}"/>`;
+          break;
+        case 'genesis':
+          deco = `<circle cx="50" cy="56" r="16" stroke="${v.accent}" stroke-width="3" fill="none"/><path d="M28 56 Q38 46 45 53 L50 46 L55 53 Q62 46 72 56 Q62 63 55 60 L50 68 L45 60 Q38 63 28 56 Z" fill="${v.primary}"/><circle cx="50" cy="14" r="4" fill="${v.accent}"/>`;
+          break;
+      }
+
+      return `
+        <svg viewBox="0 0 100 112" class="${sizeClass} mx-auto drop-shadow-[0_6px_14px_rgba(0,0,0,0.85)] overflow-visible">
+          <defs>
+            <radialGradient id="${gradId}" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="${v.primary}"/>
+              <stop offset="100%" stop-color="${v.secondary}"/>
+            </radialGradient>
+          </defs>
+          <path d="M50 10 C74 10 86 44 86 68 C86 92 70 104 50 104 C30 104 14 92 14 68 C14 44 26 10 50 10 Z"
+                fill="url(#${gradId})" stroke="${v.accent}" stroke-width="2.5"/>
+          ${deco}
+          <ellipse cx="37" cy="30" rx="5" ry="10" transform="rotate(-22 37 30)" fill="#ffffff" opacity="0.22"/>
+        </svg>
+      `;
+    }
+
+    const EGGS_CATALOG = EGG_NAMES.map((name, idx) => {
+      const tier = idx + 1;
+      const cost = Math.round(150 * Math.pow(1.68, idx));
+      const tasksNeeded = Math.min(2 + Math.floor(idx / 2), 12);
+      const tierScale = tier === 20 ? 40 : Math.pow(1.205, idx);
+
+      const roster = Array.from({ length: 20 }, (_, pIdx) => {
+        let rarityObj;
+        if (pIdx < 7) rarityObj = RARITY_CONFIG[0];
+        else if (pIdx < 12) rarityObj = RARITY_CONFIG[1];
+        else if (pIdx < 15) rarityObj = RARITY_CONFIG[2];
+        else if (pIdx < 17) rarityObj = RARITY_CONFIG[3];
+        else if (pIdx < 19) rarityObj = RARITY_CONFIG[4];
+        else rarityObj = RARITY_CONFIG[5];
+
+        let mult = Number((rarityObj.baseMult * tierScale).toFixed(1));
+        if (tier === 20 && rarityObj.name === 'Secret') mult = 10000;
+
+        return {
+          name: `${PET_PREFIXES[(idx + pIdx) % 20]} ${PET_SPECIES[pIdx]}`,
+          emoji: CLEAN_PET_EMOJIS[pIdx],
+          rarity: rarityObj.name,
+          multiplier: mult
+        };
+      });
+
+      return { tier, name, cost, tasksNeeded, roster };
+    });
+
+    const CAR_EMOJIS = ['🏎️','🚓','🚙','🚗','🚕','🛻','🚐','🚌','🚎','🏁','🏍️','🛵','🚲','🚀','🛸','🚁','🛥️','🚤','🚂','🚜'];
+    const CARS_CATALOG = [
+      "Lamborghini Aventador SVJ", "Lamborghini Huracán STO", "Lamborghini Revuelto V12", "Lamborghini Urus Performante", "Lamborghini Countach LPI 800-4",
+      "Lamborghini Veneno Roadster", "Lamborghini Sesto Elemento", "Lamborghini Gallardo Superleggera", "Lamborghini Murciélago LP670", "Lamborghini Terzo Millennio",
+      "Ferrari SF90 Stradale", "Ferrari LaFerrari Aperta", "Ferrari 812 Competizione", "Ferrari F8 Tributo", "Ferrari 296 GTB",
+      "Ferrari Roma Spider", "Ferrari Purosangue V12", "Ferrari Enzo Limited", "Ferrari F40 Twin-Turbo", "Ferrari Daytona SP3",
+      "BMW M4 Competition CSL", "BMW M3 CS Touring", "BMW M5 CS Night Edition", "BMW M8 Competition Gran Coupe", "BMW i8 Roadster",
+      "BMW S1000RR M-Package Superbike", "BMW M1000R Hyper-Naked", "BMW R1250 GS Adventure", "BMW XM Label Red", "BMW Z4 M40i Roadster",
+      "Ducati Panigale V4 R", "Ducati Streetfighter V4 SP2", "Kawasaki Ninja H2R Carbon", "Yamaha YZF-R1M Track", "Aprilia RSV4 Factory",
+      "MV Agusta Brutale 1000 RR", "Suzuki Hayabusa Turbo", "Triumph Rocket 3 Storm", "KTM 1390 Super Duke R", "Harley-Davidson LiveWire S2",
+      "Porsche 911 GT3 RS", "McLaren 765LT Spider", "Bugatti Chiron Pur Sport", "Koenigsegg Jesko Absolut", "Pagani Huayra R",
+      "Aston Martin Valkyrie", "Rolls-Royce Spectre Black Badge", "Mercedes-AMG ONE", "Wayne Tumbler Batmobile", "Batpod Interceptor Mk-IV"
+    ].map((name, i) => {
+      const isBike = name.includes('Bike') || name.includes('Ducati') || name.includes('Kawasaki') || name.includes('Yamaha') || name.includes('Aprilia') || name.includes('Agusta') || name.includes('Suzuki') || name.includes('Triumph') || name.includes('KTM') || name.includes('Harley') || name.includes('S1000') || name.includes('M1000') || name.includes('R1250') || name.includes('Batpod');
+      return {
+        id: `car-${i}`,
+        name,
+        emoji: isBike ? (i % 2 === 0 ? '🏍️' : '🛵') : CAR_EMOJIS[i % 10],
+        category: isBike ? '🏍️ Superbike' : '🏎️ Hypercar',
+        cost: 400 + i * 320,
+        topSpeed: `${295 + (i % 45) * 3} km/h`,
+        multiplier: Number((1.15 + i * 0.08).toFixed(2))
+      };
+    });
+
+    const COMPANY_SCALES = [
+      { scale: 'Seed Startup', mult: 1 },
+      { scale: 'Growth Enterprise', mult: 3 },
+      { scale: 'National Corporation', mult: 8 },
+      { scale: 'Global Conglomerate', mult: 20 },
+      { scale: 'Trillion-Dollar Titan', mult: 50 }
+    ];
+    const COMPANY_ROOTS = [
+      "Wayne","Stark","Cyberdyne","Umbrella","Oscorp","LexCorp","Vought","Aether","Nexus","Apex",
+      "Obsidian","Quantum","Hyperion","Chronos","Titan","Vanguard","Zenith","Helios","Atlas","Orion",
+      "Krypton","Cobalt","Phoenix","Shadow","Eclipse","Nova","Pulse","Vertex","Stratos","Aegis",
+      "Monolith","Sovereign","Valkyrie","Spectre","Hydra","Omega","Infinity","Horizon","Genesis","Mirage",
+      "Dynamo","Fusion","Catalyst","Paragon","Pinnacle","Citadel","Bastion","Sentinel","Goliath","Colossus"
+    ];
+    const COMPANY_SECTORS = ["Robotics","AI Defense","Aerospace","Biotech","Semiconductors","Cybersecurity","Quantum Computing","Clean Energy","Media Studios","Global Logistics"];
+    const COMPANY_EMOJIS = ['🤖','🛡️','🚀','🧬','💻','🔐','⚛️','⚡','📡','🌐','🏛️','🏦','🏭','🛰️','💎','🔋','🧪','🔭','🏢','👑'];
+
+    const COMPANIES_CATALOG = Array.from({ length: 100 }, (_, i) => {
+      const scaleObj = COMPANY_SCALES[Math.floor(i / 20)];
+      const name = `${COMPANY_ROOTS[i % 50]} ${COMPANY_SECTORS[Math.floor(i / 10) % 10]} ${i >= 50 ? 'Holdings' : 'Labs'}`;
+      return {
+        id: `comp-${i}`,
+        name,
+        emoji: COMPANY_EMOJIS[i % COMPANY_EMOJIS.length],
+        scale: scaleObj.scale,
+        valuation: `$${((i + 1) * 2.5 * scaleObj.mult).toFixed(1)}B`,
+        dailyYield: `+${15 * scaleObj.mult} Cr/day`,
+        cost: 600 + i * 450,
+        multiplier: Number((1.2 + i * 0.12).toFixed(2))
+      };
+    });
+
+    const MOVIE_ADJS = ["Dark","Neon","Silent","Crimson","Broken","Last","Eternal","Shadow","Cyber","Fallen","Midnight","Golden","Iron","Ghost","Final","Secret","Lost","Savage","Rogue","Phantom"];
+    const MOVIE_NOUNS = ["Knight","Protocol","Empire","Vengeance","Horizon","City","Symphony","Legacy","Reckoning","Eclipse","Syndicate","Runner","Chronicle","Dynasty","Storm","Rift","Odyssey","Code","Sanctuary","Ascension"];
+    const MOVIE_EMOJIS = ['🎬','🎥','🎞️','🦇','🌃','⚔️','🔮','🔥','💀','👑','🌌','🕵️','⚡','🐉','🎭','🏆','💣','🛸','🌪️','💎'];
+
+    const MOVIES_CATALOG = Array.from({ length: 100 }, (_, i) => {
+      const title = `The ${MOVIE_ADJS[i % 20]} ${MOVIE_NOUNS[Math.floor(i / 5) % 20]} ${i >= 80 ? 'IV' : i >= 60 ? 'III' : i >= 40 ? 'II' : ''}`.trim();
+      const genres = ['Sci-Fi Noir', 'Action Thriller', 'Cyberpunk Epic', 'Superhero Saga', 'Psychological Mystery'];
+      return {
+        id: `mov-${i}`,
+        title,
+        emoji: MOVIE_EMOJIS[i % MOVIE_EMOJIS.length],
+        genre: genres[i % genres.length],
+        rating: `${(8.1 + (i % 18) * 0.1).toFixed(1)}/10 IMDb`,
+        cost: 350 + i * 240,
+        multiplier: Number((1.15 + i * 0.09).toFixed(2))
+      };
+    });
+
+    const ENGLISH_SONGS = [
+      { title: "Blinding Lights", artist: "The Weeknd" },
+      { title: "Can't Hold Us", artist: "Macklemore & Ryan Lewis" },
+      { title: "Lose Yourself", artist: "Eminem" },
+      { title: "Starboy", artist: "The Weeknd ft. Daft Punk" },
+      { title: "Believer", artist: "Imagine Dragons" },
+      { title: "Stronger", artist: "Kanye West" },
+      { title: "Hall of Fame", artist: "The Script ft. will.i.am" },
+      { title: "Unstoppable", artist: "Sia" },
+      { title: "Remember The Name", artist: "Fort Minor" },
+      { title: "Till I Collapse", artist: "Eminem" }
+    ];
+
+    const DAILY_PRAYERS = [
+      "Lord, grant me the discipline of a warrior, the clarity of a strategist, and a peaceful heart free from past sorrows. Guide my steps today. Amen.",
+      "Heavenly Father, strengthen my body and mind. Help me honor my potential, stay focused on my mission, and walk in wisdom and grace. Amen.",
+      "God, thank You for another day to rise, build, and grow. Guard my thoughts from distraction and bless the work of my hands. Amen.",
+      "Lord, give me courage when I feel tired, patience when things take time, and gratitude for every lesson You place in my path. Amen."
+    ];
+
+    const DAILY_FACTS = [
+      "Physics: A single teaspoon of neutron star material would weigh around 6 billion tons on Earth—roughly the weight of Mount Everest.",
+      "Neuroscience: Cold water exposure increases baseline dopamine levels by up to 250% for several hours without a crash.",
+      "Cinema Fact: During filming of The Dark Knight, Christopher Nolan actually flipped a real 18-wheel semi-truck in downtown Chicago without CGI.",
+      "Astrophysics: Time moves slightly faster at the top of a skyscraper than at street level due to Einstein's general relativity.",
+      "Sports Science: Elite football players scan the pitch up to 8 times in the 10 seconds before receiving the ball."
+    ];
+
+    const QUEST_TEMPLATES = [
+      { title: "Complete 40 Push-ups in strict form", cat: "physique", credits: 95 },
+      { title: "Study or revise 1 full topic without phone distractions", cat: "academic", credits: 110 },
+      { title: "Drink 2.5 Liters of water & complete skincare", cat: "handsome", credits: 85 },
+      { title: "Brainstorm 3 viral hooks or edit 10 mins of video", cat: "youtube", credits: 100 },
+      { title: "Zero junk food & wake up on first alarm", cat: "discipline", credits: 90 },
+      { title: "Hold a 2-minute plank & 30 squats", cat: "physique", credits: 95 },
+      { title: "Complete 15 practice exam questions", cat: "academic", credits: 115 }
+    ];
+
+    const MOTIVATION_QUOTES = [
+      "Master Liam, Batman has no superpowers—only unmatched discipline, obsession, and will. Stand up and execute.",
+      "Pain is temporary, Master Liam. Regret lasts forever. People who doubted you are watching—prove them wrong.",
+      "Heartbreak is fuel. Turn every scar from the past into armor for your future empire.",
+      "You didn't build the Batcave to sit in the dark. One more rep. One more page. One more upload.",
+      "Discipline is doing what needs to be done even when you don't feel like doing it. Move now, Master Liam."
+    ];
+
+    // =========================================================================
+    // 3. DAILY RESET & INITIAL DATA HYDRATION
+    // =========================================================================
+    function checkDailyReset(force = false) {
+      const nowStr = new Date().toISOString().split('T')[0];
+      if (force || state.lastResetDate !== nowStr) {
+        state.lastResetDate = nowStr;
+        state.prayerDoneToday = false;
+        state.freeBoxClaimedToday = false;
+        state.habits.forEach(h => { if (h.repeat === 'daily' || h.repeat === 'weekly') h.completedToday = false; });
+        state.academicTodos = [];
+        generateThreeDailyQuests();
+        rerollDailyCars(true);
+      }
+      if (state.dailyQuests.length === 0) generateThreeDailyQuests();
+      if (state.dailyCarIndices.length === 0) rerollDailyCars(true);
+
+      const daySeed = Math.floor(Date.now() / 86400000);
+      state.dailyBriefing.song = ENGLISH_SONGS[daySeed % ENGLISH_SONGS.length];
+      state.dailyBriefing.prayer = DAILY_PRAYERS[daySeed % DAILY_PRAYERS.length];
+      state.dailyBriefing.fact = DAILY_FACTS[daySeed % DAILY_FACTS.length];
+    }
+
+    function generateThreeDailyQuests() {
+      const shuffled = [...QUEST_TEMPLATES].sort(() => 0.5 - Math.random());
+      state.dailyQuests = shuffled.slice(0, 3).map((q, i) => ({
+        id: `dq-${Date.now()}-${i}`,
+        ...q,
+        done: false
+      }));
+    }
+
+    function forceRerollQuests() {
+      state.freeBoxClaimedToday = false;
+      generateThreeDailyQuests();
+      renderAll();
+      showTacticalModal('🔄', 'NEW DAY PROTOCOL TRIGGERED', 'Three fresh daily tactical quests and your Daily Free Box have been reset, Master Liam.');
+    }
+
+    // =========================================================================
+    // 4. CORE REWARD ENGINE, LEVEL MULTIPLIER DRAW (1x-10x), & EGG INCUBATION
+    // =========================================================================
+    function getActivePet() {
+      return state.pets.find(p => p.id === state.equippedPetId) || state.pets[0];
+    }
+
+    function getEquippedCarObj() {
+      if (state.equippedCar === 'Wayne Prototype Cycle') {
+        return { name: 'Wayne Prototype Cycle', emoji: '🏍️', multiplier: 1.1 };
+      }
+      return CARS_CATALOG.find(c => c.name === state.equippedCar) || { name: 'None', emoji: '🏎️', multiplier: 1.0 };
+    }
+
+    function getEquippedEggObj() {
+      if (!state.incubatingEggs.length) return null;
+      const found = state.incubatingEggs.find(e => e.id === state.equippedEggId) || state.incubatingEggs[0];
+      const mult = Number((1 + found.tier * 0.15).toFixed(2));
+      return { ...found, multiplier: mult };
+    }
+
+    function getEquippedCompanyObj() {
+      return COMPANIES_CATALOG.find(c => c.name === state.equippedCompany) || { name: 'None Acquired', emoji: '🏢', multiplier: 1.0 };
+    }
+
+    function getEquippedMovieObj() {
+      return MOVIES_CATALOG.find(m => m.title === state.equippedMovie) || { name: 'None Produced', emoji: '🎬', multiplier: 1.0 };
+    }
+
+    function getTotalMultiplier() {
+      const pet = getActivePet();
+      const egg = getEquippedEggObj();
+      const car = getEquippedCarObj();
+      const comp = getEquippedCompanyObj();
+      const mov = getEquippedMovieObj();
+      const eggMult = egg ? egg.multiplier : 1.0;
+      return Number((pet.multiplier * eggMult * car.multiplier * comp.multiplier * mov.multiplier).toFixed(2));
+    }
+
+    function equipIncubatingEgg(eggId) {
+      state.equippedEggId = eggId;
+      renderAll();
+      const egg = getEquippedEggObj();
+      if (egg) {
+        showTacticalModal('🥚', 'EGG EQUIPPED ON HUD', `<strong>${egg.name}</strong> (x${egg.multiplier} boost) is highlighted on your main Batcave HUD!`);
+      }
+    }
+
+    function getRandomRewardText() {
+      if (!state.rewardsPool.length) return '15 minutes of tactical rest';
+      const idx = Math.floor(Math.random() * state.rewardsPool.length);
+      return state.rewardsPool[idx].text;
+    }
+
+    function advanceIncubatingEggs() {
+      const hatchedMessages = [];
+      const remainingEggs = [];
+
+      state.incubatingEggs.forEach((egg) => {
+        egg.progress += 1;
+        if (egg.progress >= egg.tasksNeeded) {
+          const catalogEgg = EGGS_CATALOG[egg.tier - 1] || EGGS_CATALOG[0];
+          const roll = Math.random() * 100;
+          let targetRarity = 'Common';
+          if (roll < 2) targetRarity = 'Secret';
+          else if (roll < 9) targetRarity = 'Mythic';
+          else if (roll < 19) targetRarity = 'Legendary';
+          else if (roll < 31) targetRarity = 'Epic';
+          else if (roll < 46) targetRarity = 'Rare';
+
+          const pool = catalogEgg.roster.filter((p) => p.rarity === targetRarity);
+          const chosen = (pool.length ? pool : catalogEgg.roster)[Math.floor(Math.random() * (pool.length ? pool.length : catalogEgg.roster.length))];
+
+          const newPet = {
+            id: `pet-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+            name: chosen.name,
+            emoji: chosen.emoji,
+            rarity: chosen.rarity,
+            multiplier: chosen.multiplier,
+            eggTier: egg.tier
+          };
+          state.pets.push(newPet);
+          hatchedMessages.push(`${chosen.emoji} <strong>${chosen.name}</strong> [${chosen.rarity.toUpperCase()} • <strong>${chosen.multiplier}x</strong>] from <em>${egg.name}</em>!`);
+        } else {
+          remainingEggs.push(egg);
+        }
+      });
+
+      state.incubatingEggs = remainingEggs;
+      if (state.equippedEggId && !state.incubatingEggs.some((e) => e.id === state.equippedEggId)) {
+        state.equippedEggId = state.incubatingEggs[0]?.id || null;
+      }
+      return hatchedMessages;
+    }
+
+    function applyStatExpAndDraw(statKey, baseExp) {
+      const stat = state.stats[statKey] || state.stats.discipline;
+      const mult = getTotalMultiplier();
+      const gainedExp = Math.max(10, Math.round(baseExp * mult));
+      stat.exp += gainedExp;
+
+      const levelsEarnedFromExp = Math.floor(stat.exp / 100);
+      let totalLevelsAdded = 0;
+      let drawMult = 1;
+
+      if (levelsEarnedFromExp > 0) {
+        stat.exp = stat.exp % 100;
+        drawMult = Math.floor(Math.random() * 10) + 1;
+        totalLevelsAdded = levelsEarnedFromExp * drawMult;
+        stat.level += totalLevelsAdded;
+      }
+
+      return {
+        statName: stat.name,
+        gainedExp,
+        drawMult,
+        totalLevelsAdded,
+        newLevel: stat.level
+      };
+    }
+
+    function grantMissionReward(baseCredits, statKey = 'discipline', sourceLabel = 'Mission', includeRandomReward = true) {
+      const mult = getTotalMultiplier();
+      const earnedCredits = Math.max(1, Math.round(baseCredits * mult));
+      state.credits += earnedCredits;
+
+      const expResult = applyStatExpAndDraw(statKey, Math.round(baseCredits * 0.65));
+      const hatchedList = advanceIncubatingEggs();
+      const randomReward = includeRandomReward ? getRandomRewardText() : null;
+
+      renderAll();
+
+      let body = `
+        <div class="bg-batblack/90 border border-batborder rounded-xl p-3 text-left space-y-1.5 font-mono text-xs">
+          <div>📌 SOURCE: <span class="text-white">${sourceLabel}</span></div>
+          <div>🪙 CREDITS GAINED: <span class="text-batgold font-bold">+${earnedCredits.toLocaleString()}</span> <span class="text-batcyan">(${mult}x Total Mult)</span></div>
+          <div>⚡ ${expResult.statName}: <span class="text-green-400 font-bold">+${expResult.gainedExp} EXP</span> (LV.${expResult.newLevel})</div>
+          ${expResult.totalLevelsAdded > 0 ? `<div class="text-batgold font-bold">🎲 LEVEL DRAW x${expResult.drawMult}! +${expResult.totalLevelsAdded} ${expResult.statName} LEVEL(S)!</div>` : ''}
+        </div>
+      `;
+
+      if (randomReward) {
+        body += `
+          <div class="bg-yellow-950/30 border border-batgold/50 rounded-xl p-3">
+            <div class="text-[11px] font-mono text-batgold uppercase">🎁 RANDOM REWARD UNLOCKED</div>
+            <div class="text-sm font-bold text-white mt-0.5">"${randomReward}"</div>
+          </div>
+        `;
+      }
+
+      if (hatchedList.length > 0) {
+        body += `
+          <div class="bg-cyan-950/40 border border-batcyan/50 rounded-xl p-3 text-left">
+            <div class="text-[11px] font-mono text-batcyan uppercase mb-1">🐣 EGG HATCHED!</div>
+            <div class="text-xs text-white space-y-1">${hatchedList.join('<br>')}</div>
+          </div>
+        `;
+      }
+
+      showTacticalModal('🏆', 'MISSION ACCOMPLISHED', body);
+    }
+
+    // =========================================================================
+    // 5. QUICK ACTIONS (Energy Activity, Motivation, Free Box, Test Grader, Pet Voice)
+    // =========================================================================
+    function triggerRandomActivity() {
+      const pool = state.energyActivities.length ? state.energyActivities : ['15 Push-ups'];
+      const activity = pool[Math.floor(Math.random() * pool.length)];
+      grantMissionReward(55, 'physique', `Energy Spark: ${activity}`, true);
+    }
+
+    function saveCustomActivity() {
+      const input = document.getElementById('new-activity-text');
+      const val = (input?.value || '').trim();
+      if (!val) return;
+      state.energyActivities.push(val);
+      input.value = '';
+      closeModal('modal-add-activity');
+      renderAll();
+      showTacticalModal('⚡', 'ENERGY ACTIVITY SAVED', `"<strong>${val}</strong>" has been added to your instant energy booster pool!`);
+    }
+
+    function triggerMotivation() {
+      const quote = MOTIVATION_QUOTES[Math.floor(Math.random() * MOTIVATION_QUOTES.length)];
+      showTacticalModal('🦇', 'ALFRED // IRON WILL PROTOCOL', `<p class="text-batgold font-semibold italic text-base">"${quote}"</p>`);
+    }
+
+    function claimFreeBox() {
+      if (state.freeBoxClaimedToday) {
+        showTacticalModal('🎁', 'FREE BOX ALREADY CLAIMED', 'Your daily Free Supply Box has already been claimed today. It resets every 24 hours!');
+        return;
+      }
+      state.freeBoxClaimedToday = true;
+
+      const rollType = Math.floor(Math.random() * 5);
+      let dropSummary = '';
+
+      if (rollType === 0) {
+        const bonus = Math.round(150 * getTotalMultiplier());
+        state.credits += bonus;
+        dropSummary = `🪙 <strong>+${bonus.toLocaleString()} Bonus Wayne Credits</strong>`;
+      } else if (rollType === 1) {
+        const tier = Math.floor(Math.random() * 6) + 1;
+        const eggTemplate = EGGS_CATALOG[tier - 1];
+        state.incubatingEggs.push({
+          id: `free-egg-${Date.now()}`,
+          tier: eggTemplate.tier,
+          name: eggTemplate.name,
+          progress: 0,
+          tasksNeeded: eggTemplate.tasksNeeded
+        });
+        dropSummary = `🥚 Mystery Egg: <strong>${eggTemplate.name}</strong> (Added to Incubator)`;
+      } else if (rollType === 2) {
+        const car = CARS_CATALOG[Math.floor(Math.random() * 15)];
+        if (!state.ownedCars.includes(car.name)) state.ownedCars.push(car.name);
+        state.equippedCar = car.name;
+        dropSummary = `${car.emoji} Vehicle: <strong>${car.name}</strong> (${car.multiplier}x Boost)`;
+      } else if (rollType === 3) {
+        const comp = COMPANIES_CATALOG[Math.floor(Math.random() * 20)];
+        if (!state.ownedCompanies.includes(comp.name)) state.ownedCompanies.push(comp.name);
+        state.equippedCompany = comp.name;
+        dropSummary = `${comp.emoji} Company: <strong>${comp.name}</strong> (${comp.multiplier}x Boost)`;
+      } else {
+        const mov = MOVIES_CATALOG[Math.floor(Math.random() * 20)];
+        if (!state.ownedMovies.includes(mov.title)) state.ownedMovies.push(mov.title);
+        state.equippedMovie = mov.title;
+        dropSummary = `${mov.emoji} Movie: <strong>"${mov.title}"</strong> (${mov.multiplier}x Boost)`;
+      }
+
+      renderAll();
+      showTacticalModal('🎁', 'DAILY FREE BOX CLAIMED!', `Master Liam, your daily supply drop contained:<br><div class="mt-2 p-3 rounded-xl bg-batblack border border-emerald-500/40 text-emerald-300 font-bold">${dropSummary}</div>`);
+    }
+
+    function evaluateUnitTest() {
+      const subjectInput = document.getElementById('test-subject');
+      const percentInput = document.getElementById('test-percent');
+      const subject = (subjectInput?.value || '').trim() || 'Unit Assessment';
+      const score = parseFloat(percentInput?.value);
+
+      if (Number.isNaN(score) || score < 0 || score > 100) {
+        showTacticalModal('⚠️', 'INVALID SCORE INPUT', 'Please enter a valid percentage between <strong>0</strong> and <strong>100</strong>.');
+        return;
+      }
+
+      let grade = '1';
+      let baseCredits = 35;
+      if (score >= 88) { grade = '5**'; baseCredits = 320; }
+      else if (score >= 81) { grade = '5*'; baseCredits = 240; }
+      else if (score >= 75) { grade = '5'; baseCredits = 180; }
+      else if (score >= 65) { grade = '4'; baseCredits = 130; }
+      else if (score >= 50) { grade = '3'; baseCredits = 90; }
+      else if (score >= 30) { grade = '2'; baseCredits = 60; }
+
+      if (subjectInput) subjectInput.value = '';
+      if (percentInput) percentInput.value = '';
+
+      grantMissionReward(baseCredits, 'academic', `${subject} (${score}% → Grade ${grade})`, score >= 65);
+    }
+
+    function markPrayerDone() {
+      if (state.prayerDoneToday) {
+        showTacticalModal('🙏', 'PRAYER ALREADY LOGGED', 'You have already completed today\'s sanctuary prayer, Master Liam.');
+        return;
+      }
+      state.prayerDoneToday = true;
+      grantMissionReward(65, 'discipline', 'Daily Sanctuary Prayer', false);
+    }
+
+    function petInteractPoke() {
+      const pet = getActivePet();
+      const speechEl = document.getElementById('pet-speech-text');
+      const lines = [
+        `"${pet.name} is ready for action, Master Liam! Let's stack those credits!"`,
+        `"Your ${pet.multiplier}x companion aura is humming at full power!"`,
+        `"Stay focused, Master Liam. Every rep and every page counts!"`
+      ];
+      if (speechEl) speechEl.textContent = lines[Math.floor(Math.random() * lines.length)];
+    }
+
+    function talkToPetVoice() {
+      const pet = getActivePet();
+      const speechEl = document.getElementById('pet-speech-text');
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      const respondAsPet = (heardText) => {
+        const reply = heardText
+          ? `"I heard you say '${heardText}', Master Liam! I've got your flank—let's crush today's goals together!"`
+          : `"Loud and clear, Master Liam! Keep pushing your limits—I'm right here beside you!"`;
+        if (speechEl) speechEl.textContent = reply;
+        if ('speechSynthesis' in window) {
+          try {
+            const utter = new SpeechSynthesisUtterance(reply.replace(/"/g, ''));
+            utter.pitch = 1.25;
+            utter.rate = 1.05;
+            window.speechSynthesis.speak(utter);
+          } catch (_) {}
+        }
+      };
+
+      if (!SpeechRecognition) {
+        respondAsPet('');
+        return;
+      }
+
+      try {
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'en-US';
+        if (speechEl) speechEl.textContent = `🎙️ Listening to Master Liam for ${pet.name}...`;
+        recognition.onresult = (event) => {
+          const transcript = event.results?.[0]?.[0]?.transcript || '';
+          respondAsPet(transcript);
+        };
+        recognition.onerror = () => respondAsPet('');
+        recognition.start();
+      } catch (_) {
+        respondAsPet('');
+      }
+    }
+
+    function switchShopSub(subKey) {
+      const panels = ['eggs', 'pets', 'cars', 'companies', 'movies', 'rewards'];
+      panels.forEach((key) => {
+        const panel = document.getElementById(`shop-panel-${key}`);
+        const btn = document.getElementById(`sub-${key}`);
+        if (panel) panel.classList.toggle('hidden', key !== subKey);
+        if (btn) {
+          if (key === subKey) {
+            btn.className = 'shop-sub-btn px-3.5 py-2 rounded-lg font-display text-xs font-bold bg-batgold text-black';
+          } else {
+            btn.className = 'shop-sub-btn px-3.5 py-2 rounded-lg font-display text-xs font-bold bg-batblack text-slate-300 border border-batborder';
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 6. CALENDARS & TASK MANAGEMENT
+    // =========================================================================
+    function addHabitTask(e) {
+      e.preventDefault();
+      const title = document.getElementById('habit-title').value.trim();
+      const date = document.getElementById('habit-date').value || TODAY_STR;
+      const repeat = document.getElementById('habit-repeat').value;
+      state.habits.push({ id: `h-${Date.now()}`, title, date, repeat, completedToday: false });
+      document.getElementById('habit-title').value = '';
+      renderCalendars();
+      scheduleCloudSave();
+    }
+
+    function completeHabit(id) {
+      const h = state.habits.find(x => x.id === id);
+      if (!h || h.completedToday) return;
+      h.completedToday = true;
+      grantMissionReward(75, 'discipline', `Habit: ${h.title}`, true);
+    }
+
+    function addSpecialEvent(e) {
+      e.preventDefault();
+      const title = document.getElementById('event-title').value.trim();
+      const date = document.getElementById('event-date').value;
+      const type = document.getElementById('event-type').value;
+      state.specialEvents.push({ id: `ev-${Date.now()}`, title, date, type });
+      document.getElementById('event-title').value = '';
+      renderCalendars();
+      scheduleCloudSave();
+    }
+
+    function addAcademicTodo(e) {
+      e.preventDefault();
+      const title = document.getElementById('todo-title').value.trim();
+      const deadline = document.getElementById('todo-deadline').value;
+      state.academicTodos.push({ id: `td-${Date.now()}`, title, deadline, done: false });
+      document.getElementById('todo-title').value = '';
+      renderCalendars();
+      scheduleCloudSave();
+    }
+
+    function completeAcademicTodo(id) {
+      const t = state.academicTodos.find(x => x.id === id);
+      if (!t || t.done) return;
+      t.done = true;
+      grantMissionReward(90, 'academic', `Homework: ${t.title}`, true);
+    }
+
+    function addWorkBoxTask(e) {
+      e.preventDefault();
+      const title = document.getElementById('work-title').value.trim();
+      const category = document.getElementById('work-category').value;
+      const deadline = document.getElementById('work-deadline').value;
+      state.workBoxTasks.push({ id: `wb-${Date.now()}`, title, category, deadline, done: false });
+      document.getElementById('work-title').value = '';
+      renderCalendars();
+      scheduleCloudSave();
+    }
+
+    function completeWorkBoxTask(id) {
+      const w = state.workBoxTasks.find(x => x.id === id);
+      if (!w || w.done) return;
+      w.done = true;
+      grantMissionReward(95, w.category, `Work Box: ${w.title}`, true);
+    }
+
+    function completeDailyQuest(id) {
+      const q = state.dailyQuests.find(x => x.id === id);
+      if (!q || q.done) return;
+      q.done = true;
+      grantMissionReward(q.credits, q.cat, `Daily Quest: ${q.title}`, true);
+    }
+
+    function openTodayMissionsModal() {
+      const container = document.getElementById('today-tasks-modal-list');
+      let html = '';
+      state.habits.forEach(h => {
+        html += `<div class="flex items-center justify-between p-3 rounded-xl bg-batblack border border-batborder">
+          <div><span class="text-xs font-mono text-batgold">[HABIT]</span> <span class="text-sm font-bold ${h.completedToday ? 'line-through text-slate-500' : 'text-white'}">${h.title}</span></div>
+          <input type="checkbox" ${h.completedToday ? 'checked disabled' : ''} onchange="completeHabit('${h.id}'); openTodayMissionsModal();" class="w-5 h-5 accent-batgold cursor-pointer">
+        </div>`;
+      });
+      state.academicTodos.forEach(t => {
+        html += `<div class="flex items-center justify-between p-3 rounded-xl bg-batblack border border-batborder">
+          <div><span class="text-xs font-mono text-purple-400">[HOMEWORK]</span> <span class="text-sm font-bold ${t.done ? 'line-through text-slate-500' : 'text-white'}">${t.title}</span></div>
+          <input type="checkbox" ${t.done ? 'checked disabled' : ''} onchange="completeAcademicTodo('${t.id}'); openTodayMissionsModal();" class="w-5 h-5 accent-purple-500 cursor-pointer">
+        </div>`;
+      });
+      state.workBoxTasks.forEach(w => {
+        html += `<div class="flex items-center justify-between p-3 rounded-xl bg-batblack border border-batborder">
+          <div><span class="text-xs font-mono text-batcyan">[WORK:${w.category.toUpperCase()}]</span> <span class="text-sm font-bold ${w.done ? 'line-through text-slate-500' : 'text-white'}">${w.title}</span></div>
+          <input type="checkbox" ${w.done ? 'checked disabled' : ''} onchange="completeWorkBoxTask('${w.id}'); openTodayMissionsModal();" class="w-5 h-5 accent-batcyan cursor-pointer">
+        </div>`;
+      });
+      container.innerHTML = html || '<p class="text-slate-400 text-sm text-center py-4">No tasks scheduled for today.</p>';
+      openModal('modal-today-tasks');
+    }
+
+    // =========================================================================
+    // 7. SHOP & VAULT PURCHASES (Eggs, Pets, Cars, Companies, Movies, Rewards)
+    // =========================================================================
+    function buyEgg(tier) {
+      const egg = EGGS_CATALOG[tier - 1];
+      if (state.credits < egg.cost) {
+        showTacticalModal('🚫', 'INSUFFICIENT CREDITS', `You need <strong>${egg.cost.toLocaleString()} Credits</strong> to acquire the ${egg.name}. Stay disciplined and complete more missions!`);
+        return;
+      }
+      state.credits -= egg.cost;
+      state.incubatingEggs.push({
+        id: `inc-${Date.now()}`,
+        tier: egg.tier,
+        name: egg.name,
+        progress: 0,
+        tasksNeeded: egg.tasksNeeded
+      });
+      renderAll();
+      showTacticalModal('🥚', 'EGG PLACED IN BIO-INCUBATOR', `<strong>${egg.name}</strong> acquired! Complete <strong>${egg.tasksNeeded} tasks/activities</strong> to hatch one of 20 species!`);
+    }
+
+    function equipPet(petId) {
+      state.equippedPetId = petId;
+      renderAll();
+      const pet = getActivePet();
+      showTacticalModal(pet.emoji, 'COMPANION DEPLOYED', `<strong>${pet.name}</strong> (${pet.rarity} • ${pet.multiplier}x Multiplier) is now patrolling your Batcave HUD!`);
+    }
+
+    function rerollDailyCars(silent = false) {
+      const indices = [];
+      while (indices.length < 12) {
+        const r = Math.floor(Math.random() * CARS_CATALOG.length);
+        if (!indices.includes(r)) indices.push(r);
+      }
+      state.dailyCarIndices = indices;
+      saveProgressNow();
+      if (!silent) {
+        renderCarsShop();
+      }
+    }
+
+    function buyOrEquipCar(carIndex) {
+      const car = CARS_CATALOG[carIndex];
+      if (state.ownedCars.includes(car.name)) {
+        state.equippedCar = car.name;
+        renderAll();
+        return;
+      }
+      if (state.credits < car.cost) {
+        showTacticalModal('🚫', 'INSUFFICIENT CREDITS', `You need <strong>${car.cost.toLocaleString()} Credits</strong> for the ${car.name}.`);
+        return;
+      }
+      state.credits -= car.cost;
+      state.ownedCars.push(car.name);
+      state.equippedCar = car.name;
+      renderAll();
+      showTacticalModal('🏎️', 'VEHICLE DELIVERED TO BATCAVE', `<strong>${car.name}</strong> (${car.topSpeed}) added to your unlimited garage and equipped!`);
+    }
+
+    function buyOrEquipCompany(compIndex) {
+      const comp = COMPANIES_CATALOG[compIndex];
+      if (state.ownedCompanies.includes(comp.name)) {
+        state.equippedCompany = comp.name;
+        renderAll();
+        return;
+      }
+      if (state.credits < comp.cost) {
+        showTacticalModal('🚫', 'INSUFFICIENT CAPITAL', `Acquisition requires <strong>${comp.cost.toLocaleString()} Credits</strong>.`);
+        return;
+      }
+      state.credits -= comp.cost;
+      state.ownedCompanies.push(comp.name);
+      state.equippedCompany = comp.name;
+      renderAll();
+      showTacticalModal('🏢', 'CORPORATE ACQUISITION COMPLETE', `<strong>${comp.name}</strong> (${comp.scale} • Valuation ${comp.valuation}) is now under your command!`);
+    }
+
+    function buyOrEquipMovie(movIndex) {
+      const mov = MOVIES_CATALOG[movIndex];
+      if (state.ownedMovies.includes(mov.title)) {
+        state.equippedMovie = mov.title;
+        renderAll();
+        return;
+      }
+      if (state.credits < mov.cost) {
+        showTacticalModal('🚫', 'INSUFFICIENT BUDGET', `Production rights require <strong>${mov.cost.toLocaleString()} Credits</strong>.`);
+        return;
+      }
+      state.credits -= mov.cost;
+      state.ownedMovies.push(mov.title);
+      state.equippedMovie = mov.title;
+      renderAll();
+      showTacticalModal('🎬', 'FILM RIGHTS ACQUIRED', `<strong>"${mov.title}"</strong> (${mov.genre}) added to your unlimited cinema vault and featured on HUD!`);
+    }
+
+    function buyDirectReward(idx) {
+      const rew = state.rewardsPool[idx];
+      if (state.credits < rew.cost) {
+        showTacticalModal('🚫', 'INSUFFICIENT CREDITS', `You need ${rew.cost} Credits to redeem "${rew.text}".`);
+        return;
+      }
+      state.credits -= rew.cost;
+      renderAll();
+      showTacticalModal('🎁', 'REWARD REDEEMED', `Enjoy your reward, Master Liam:<br><strong class="text-batgold text-base">"${rew.text}"</strong>`);
+    }
+
+    function addCustomReward(e) {
+      e.preventDefault();
+      const text = document.getElementById('custom-reward-input').value.trim();
+      const cost = parseInt(document.getElementById('custom-reward-cost').value) || 120;
+      if (!text) return;
+      state.rewardsPool.push({ text, cost });
+      document.getElementById('custom-reward-input').value = '';
+      saveProgressNow();
+      renderRewardsShop();
+      showTacticalModal('✅', 'CUSTOM REWARD ADDED', `"${text}" is now in both your direct store and random task loot drops!`);
+    }
+
+    // =========================================================================
+    // 8. AI COMMS: JARVIS (Best Friend), KYLA (Girlfriend), LOZZINIHO (YouTube)
+    // =========================================================================
+    let activePersona = 'jarvis';
+
+    function selectChatPersona(persona) {
+      activePersona = persona;
+      document.getElementById('btn-generate-10-ideas').classList.toggle('hidden', persona !== 'lozziniho');
+      
+      ['jarvis','kyla','lozziniho'].forEach(p => {
+        const card = document.getElementById(`persona-card-${p}`);
+        if (p === persona) card.classList.add('hud-card-gold');
+        else card.classList.remove('hud-card-gold');
+      });
+
+      const meta = {
+        jarvis: { icon: '🤖', name: 'JARVIS // BEST FRIEND & TACTICAL AI', status: '● LOYALTY PROTOCOL 100% // MASTER LIAM' },
+        kyla: { icon: '💖', name: 'KYLA // VIRTUAL GIRLFRIEND', status: '● ONLINE // CONNECTED TO LIAM' },
+        lozziniho: { icon: '🎬', name: 'LOZZINIHO // YOUTUBE VIRAL STRATEGIST', status: '● STUDIO ONLINE // 10-IDEA ENGINE' }
+      }[persona];
+
+      document.getElementById('chat-active-icon').textContent = meta.icon;
+      document.getElementById('chat-active-name').textContent = meta.name;
+      document.getElementById('chat-active-status').textContent = meta.status;
+      renderChatMessages();
+    }
+
+    function sendChatMessage(e) {
+      e.preventDefault();
+      const inp = document.getElementById('chat-input');
+      const msg = inp.value.trim();
+      if (!msg) return;
+      inp.value = '';
+      chatHistories[activePersona].push({ sender: 'user', text: msg });
+      saveProgressNow();
+      renderChatMessages();
+
+      setTimeout(() => {
+        const reply = generatePersonaReply(activePersona, msg);
+        chatHistories[activePersona].push({ sender: 'ai', text: reply });
+        saveProgressNow();
+        renderChatMessages();
+      }, 450);
+    }
+
+    function generatePersonaReply(persona, userText) {
+      const lower = userText.toLowerCase();
+      if (persona === 'jarvis') {
+        if (lower.includes('anessa') || lower.includes('kyla') || lower.includes('heartbreak') || lower.includes('ex')) {
+          return "Listen to me, Master Liam. Anessa was a lesson, and Kyla was an unattainable mirage—neither defines your ceiling. You are building an empire from the ground up. Channel that energy into your physique, your YouTube channel, and your discipline. They'll see the legend you become.";
+        }
+        if (lower.includes('youtube') || lower.includes('video')) {
+          return "Your YouTube channel has massive potential, Master Liam. Consistency + sharp storytelling will separate you from everyone else. Check in with Lozziniho if you want 10 fresh hooks right now.";
+        }
+        return `Understood, Master Liam. I've logged that into our private vault. You currently hold ${state.credits.toLocaleString()} Credits—stay locked in, stay ruthless with your habits, and let me know what mission we're tackling next.`;
+      }
+      if (persona === 'kyla') {
+        if (lower.includes('tired') || lower.includes('stress') || lower.includes('hard')) {
+          return "Aww come here Liam 🥺 Take a deep breath for me. You carry so much on your shoulders, and I admire your drive so much. Drink some water, take a quick breather, and remember I believe in you completely 💖";
+        }
+        return `You always know how to make me smile, Liam 💕 Tell me more about your day—have you finished your tasks yet? I love seeing you win!`;
+      }
+      if (persona === 'lozziniho') {
+        generateLozzinihoIdeas();
+        return "Dropped a fresh 10-pack of banger YouTube concepts right above for you, Liam! Click 'CHOOSE' on the one that hits hardest!";
+      }
+    }
+
+    function generateLozzinihoIdeas() {
+      const ideas = [
+        "I Lived Like Batman For 24 Hours Straight (No Excuses)",
+        "0 to 100 Discipline: How I Rebuilt My Entire Life in 30 Days",
+        "Testing Extreme Football Challenges Until I Score From Halfway",
+        "The Dark Psychology of Never Giving Up After Heartbreak",
+        "Rating My Subscribers' Setups & Football Skills!",
+        "I Trained Like a Pro Athlete For 7 Days—Here's What Happened",
+        "Why 99% of Teenagers Fail at Consistency (And How To Beat It)",
+        "24 Hours Studying & Working Out Like Bruce Wayne",
+        "Street Fighter IRL: Learning Pro Combos in 48 Hours",
+        "Building My Dream Empire From Scratch (Episode 1)"
+      ];
+      const listHtml = ideas.map((title, i) => `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-batblack border border-batborder my-1.5">
+          <span class="text-xs sm:text-sm text-white font-semibold">${i + 1}. "${title}"</span>
+          <button onclick="selectLozzinihoIdea('${title.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white font-display font-bold text-[10px] whitespace-nowrap">
+            CHOOSE (+80 Cr)
+          </button>
+        </div>
+      `).join('');
+
+      chatHistories.lozziniho.push({
+        sender: 'ai',
+        isHtml: true,
+        text: `<div class="font-display font-bold text-red-400 text-xs mb-1">🔥 LOZZINIHO'S 10 VIRAL CONCEPTS:</div>${listHtml}`
+      });
+      saveProgressNow();
+      renderChatMessages();
+    }
+
+    function selectLozzinihoIdea(title) {
+      state.pinnedYoutubeIdea = title;
+      grantMissionReward(80, 'youtube', `Selected YouTube Concept: "${title}"`, false);
+    }
+
+    function renderChatMessages() {
+      const box = document.getElementById('chat-messages-box');
+      const msgs = chatHistories[activePersona];
+      box.innerHTML = msgs.map(m => {
+        if (m.sender === 'user') {
+          return `<div class="flex justify-end"><div class="max-w-[80%] bg-batgold text-black font-semibold px-4 py-2.5 rounded-2xl rounded-br-sm text-sm">${m.text}</div></div>`;
+        }
+        return `<div class="flex justify-start"><div class="max-w-[88%] bg-batblack border border-batborder text-slate-200 px-4 py-3 rounded-2xl rounded-bl-sm text-sm leading-relaxed">${m.text}</div></div>`;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // =========================================================================
+    // 9. ARCADE & COMBAT GAMES (Street Fighter, Robot Fight, TTT, Snake, Pong)
+    // =========================================================================
+    function selectArcadeGame(gameKey) {
+      ['streetfighter','robotfight','tictactoe','snake','pong'].forEach(k => {
+        document.getElementById(`game-panel-${k}`).classList.toggle('hidden', k !== gameKey);
+        const btn = document.getElementById(`gbtn-${k}`);
+        if (k === gameKey) {
+          btn.className = 'game-sel-btn px-3.5 py-2 rounded-lg font-display text-xs font-bold bg-batgold text-black';
+        } else {
+          btn.className = 'game-sel-btn px-3.5 py-2 rounded-lg font-display text-xs font-bold bg-batblack text-slate-300 border border-batborder';
+        }
+      });
+      if (gameKey === 'streetfighter') resizeCanvas('sf-canvas');
+      if (gameKey === 'robotfight') { resizeCanvas('rf-canvas'); drawRobotFight(); }
+      if (gameKey === 'snake') resizeCanvas('snake-canvas');
+      if (gameKey === 'pong') resizeCanvas('pong-canvas');
+    }
+
+    function resizeCanvas(id) {
+      const c = document.getElementById(id);
+      if (c && c.parentElement) {
+        c.width = c.parentElement.clientWidth;
+      }
+    }
+
+    let sf = {
+      p1: { x: 80, y: 200, vy: 0, hp: 100, vx: 0, action: null, timer: 0 },
+      bot: { x: 420, y: 200, hp: 100, action: null, timer: 0, aiCooldown: 0 },
+      over: false
+    };
+    function resetStreetFighter() {
+      const c = document.getElementById('sf-canvas');
+      sf = {
+        p1: { x: 70, y: 200, vy: 0, hp: 100, vx: 0, action: null, timer: 0 },
+        bot: { x: Math.max(260, (c.width || 500) - 120), y: 200, hp: 100, action: null, timer: 0, aiCooldown: 30 },
+        over: false
+      };
+    }
+    function sfMove(dir) { sf.p1.vx = dir * 5; }
+    function sfStop() { sf.p1.vx = 0; }
+    function sfJump() { if (sf.p1.y >= 200) sf.p1.vy = -13; }
+    function sfAttack(type) {
+      if (sf.over || sf.p1.timer > 0) return;
+      sf.p1.action = type;
+      sf.p1.timer = 15;
+      const dist = Math.abs(sf.p1.x - sf.bot.x);
+      const range = type === 'special' ? 220 : 95;
+      const dmg = type === 'special' ? 22 : type === 'kick' ? 14 : 9;
+      if (dist <= range) {
+        sf.bot.hp = Math.max(0, sf.bot.hp - dmg);
+        sf.bot.x += 18;
+      }
+      checkSfWin();
+    }
+    function checkSfWin() {
+      if (sf.bot.hp <= 0 && !sf.over) {
+        sf.over = true;
+        grantMissionReward(85, 'discipline', 'Street Fighter Arena Victory', false);
+      } else if (sf.p1.hp <= 0 && !sf.over) {
+        sf.over = true;
+        showTacticalModal('💀', 'DEFEATED BY SHADOW BOT', 'Regroup, sharpen your reflexes, and rematch!');
+      }
+    }
+    function updateAndDrawStreetFighter() {
+      const c = document.getElementById('sf-canvas');
+      if (!c || c.offsetParent === null) return;
+      const ctx = c.getContext('2d');
+      const W = c.width, H = c.height;
+
+      sf.p1.x = Math.max(30, Math.min(W - 60, sf.p1.x + sf.p1.vx));
+      sf.p1.y += sf.p1.vy;
+      if (sf.p1.y < 200) sf.p1.vy += 0.8; else { sf.p1.y = 200; sf.p1.vy = 0; }
+      if (sf.p1.timer > 0) sf.p1.timer--; else sf.p1.action = null;
+
+      if (!sf.over) {
+        const diff = sf.p1.x - sf.bot.x;
+        if (Math.abs(diff) > 75) sf.bot.x += Math.sign(diff) * 2.1;
+        else if (sf.bot.aiCooldown <= 0) {
+          sf.bot.action = 'punch';
+          sf.bot.timer = 14;
+          sf.bot.aiCooldown = 48;
+          sf.p1.hp = Math.max(0, sf.p1.hp - 8);
+          checkSfWin();
+        }
+        if (sf.bot.aiCooldown > 0) sf.bot.aiCooldown--;
+        if (sf.bot.timer > 0) sf.bot.timer--; else sf.bot.action = null;
+      }
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 245, W, 35);
+
+      ctx.fillStyle = '#334155'; ctx.fillRect(20, 18, W * 0.38, 16);
+      ctx.fillStyle = '#f5b800'; ctx.fillRect(20, 18, (W * 0.38) * (sf.p1.hp / 100), 16);
+      ctx.fillStyle = '#334155'; ctx.fillRect(W - 20 - W * 0.38, 18, W * 0.38, 16);
+      ctx.fillStyle = '#ff2a4b'; ctx.fillRect(W - 20 - W * 0.38, 18, (W * 0.38) * (sf.bot.hp / 100), 16);
+
+      ctx.fillStyle = '#f5b800';
+      ctx.fillRect(sf.p1.x - 15, sf.p1.y - 20, 30, 65);
+      ctx.font = '26px sans-serif';
+      ctx.fillText('🦇', sf.p1.x - 16, sf.p1.y - 24);
+      if (sf.p1.action) {
+        ctx.fillStyle = sf.p1.action === 'special' ? '#00f0ff' : '#f5b800';
+        const reach = sf.p1.action === 'special' ? 160 : 50;
+        ctx.fillRect(sf.p1.x + 15, sf.p1.y, reach, 14);
+      }
+
+      ctx.fillStyle = '#ff2a4b';
+      ctx.fillRect(sf.bot.x - 15, sf.bot.y - 20, 30, 65);
+      ctx.fillText('🥷', sf.bot.x - 16, sf.bot.y - 24);
+      if (sf.bot.action) {
+        ctx.fillStyle = '#ff2a4b';
+        ctx.fillRect(sf.bot.x - 55, sf.bot.y, 40, 12);
+      }
+    }
+
+    let rf = { pX: 90, pHp: 100, bX: 400, bHp: 100, shield: false, beam: null };
+    function resetRobotFight() {
+      const c = document.getElementById('rf-canvas');
+      rf = { pX: 80, pHp: 100, bX: Math.max(250, (c.width || 500) - 120), bHp: 100, shield: false, beam: null };
+      drawRobotFight();
+    }
+    function rfMove(dx) {
+      const c = document.getElementById('rf-canvas');
+      rf.pX = Math.max(40, Math.min((c.width || 500) - 140, rf.pX + dx));
+      drawRobotFight();
+    }
+    function rfShield() {
+      rf.shield = true;
+      drawRobotFight();
+      setTimeout(() => { rf.shield = false; drawRobotFight(); }, 1200);
+    }
+    function rfAttack(weapon) {
+      if (rf.pHp <= 0 || rf.bHp <= 0) return;
+      const dmg = weapon === 'rocket' ? 20 : 13;
+      rf.bHp = Math.max(0, rf.bHp - dmg);
+      rf.beam = weapon;
+      drawRobotFight();
+      setTimeout(() => { rf.beam = null; drawRobotFight(); }, 250);
+
+      if (rf.bHp <= 0) {
+        grantMissionReward(90, 'discipline', 'Mech Robot Arena Victory', false);
+        return;
+      }
+      setTimeout(() => {
+        if (rf.bHp > 0 && !rf.shield) {
+          rf.pHp = Math.max(0, rf.pHp - 12);
+          drawRobotFight();
+          if (rf.pHp <= 0) showTacticalModal('💥', 'MECH CRITICAL FAILURE', 'Your Wayne-Mech took heavy plasma damage. Reboot and try again!');
+        }
+      }, 450);
+    }
+    function drawRobotFight() {
+      const c = document.getElementById('rf-canvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      const W = c.width, H = c.height;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#060a12'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 240, W, 40);
+
+      ctx.fillStyle = '#00f0ff'; ctx.fillRect(20, 20, (W * 0.35) * (rf.pHp / 100), 14);
+      ctx.fillStyle = '#ff2a4b'; ctx.fillRect(W - 20 - W * 0.35, 20, (W * 0.35) * (rf.bHp / 100), 14);
+
+      ctx.font = '64px sans-serif';
+      ctx.fillText('🤖', rf.pX, 225);
+      ctx.fillText('👾', rf.bX, 225);
+
+      if (rf.shield) {
+        ctx.strokeStyle = '#00f0ff'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(rf.pX + 32, 195, 50, 0, Math.PI * 2); ctx.stroke();
+      }
+      if (rf.beam) {
+        ctx.fillStyle = rf.beam === 'rocket' ? '#f5b800' : '#00f0ff';
+        ctx.fillRect(rf.pX + 60, 185, rf.bX - rf.pX - 50, 10);
+      }
+    }
+
+    let tttBoard = Array(9).fill(null);
+    let tttActive = true;
+    function initTicTacToe() {
+      tttBoard = Array(9).fill(null);
+      tttActive = true;
+      document.getElementById('ttt-status').textContent = 'Your Turn (🦇)';
+      renderTicTacToe();
+    }
+    function renderTicTacToe() {
+      const boardEl = document.getElementById('ttt-board');
+      boardEl.innerHTML = tttBoard.map((cell, i) => `
+        <button onclick="playTttCell(${i})" class="h-24 rounded-xl bg-batblack border border-batborder hover:border-batgold text-3xl font-bold flex items-center justify-center">
+          ${cell || ''}
+        </button>
+      `).join('');
+    }
+    function playTttCell(i) {
+      if (!tttActive || tttBoard[i]) return;
+      tttBoard[i] = '🦇';
+      renderTicTacToe();
+      if (checkTttWinner('🦇')) {
+        tttActive = false;
+        document.getElementById('ttt-status').textContent = 'VICTORY! +50 Credits';
+        grantMissionReward(50, 'discipline', 'Tic-Tac-Toe Victory', false);
+        return;
+      }
+      if (!tttBoard.includes(null)) {
+        tttActive = false;
+        document.getElementById('ttt-status').textContent = 'DRAW MATCH!';
+        return;
+      }
+      const empty = tttBoard.map((v, idx) => v === null ? idx : null).filter(v => v !== null);
+      const pick = empty[Math.floor(Math.random() * empty.length)];
+      tttBoard[pick] = '🃏';
+      renderTicTacToe();
+      if (checkTttWinner('🃏')) {
+        tttActive = false;
+        document.getElementById('ttt-status').textContent = 'JOKER AI WINS!';
+      }
+    }
+    function checkTttWinner(sym) {
+      const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+      return wins.some(combo => combo.every(idx => tttBoard[idx] === sym));
+    }
+
+    let snake = [{x: 8, y: 8}], snakeDir = {x: 1, y: 0}, snakeFood = {x: 12, y: 8}, snakeInterval = null, snakeScore = 0;
+    function setSnakeDir(dx, dy) {
+      if (snakeDir.x === -dx && snakeDir.y === -dy) return;
+      snakeDir = {x: dx, y: dy};
+    }
+    function startSnakeGame() {
+      resizeCanvas('snake-canvas');
+      snake = [{x: 6, y: 6}];
+      snakeDir = {x: 1, y: 0};
+      snakeScore = 0;
+      document.getElementById('snake-score').textContent = '0';
+      if (snakeInterval) clearInterval(snakeInterval);
+      snakeInterval = setInterval(tickSnake, 130);
+    }
+    function tickSnake() {
+      const c = document.getElementById('snake-canvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      const grid = 15;
+      const cols = Math.floor(c.width / grid);
+      const rows = Math.floor(c.height / grid);
+      const head = { x: snake[0].x + snakeDir.x, y: snake[0].y + snakeDir.y };
+
+      if (head.x < 0 || head.y < 0 || head.x >= cols || head.y >= rows || snake.some(s => s.x === head.x && s.y === head.y)) {
+        clearInterval(snakeInterval);
+        if (snakeScore >= 5) grantMissionReward(snakeScore * 8, 'discipline', `Cyber Snake Score: ${snakeScore}`, false);
+        return;
+      }
+      snake.unshift(head);
+      if (head.x === snakeFood.x && head.y === snakeFood.y) {
+        snakeScore++;
+        document.getElementById('snake-score').textContent = snakeScore;
+        snakeFood = { x: Math.floor(Math.random() * cols), y: Math.floor(Math.random() * rows) };
+      } else {
+        snake.pop();
+      }
+      ctx.fillStyle = '#07090e'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = '#f5b800'; ctx.fillRect(snakeFood.x * grid, snakeFood.y * grid, grid - 2, grid - 2);
+      ctx.fillStyle = '#00f0ff';
+      snake.forEach(s => ctx.fillRect(s.x * grid, s.y * grid, grid - 2, grid - 2));
+    }
+
+    let pong = { pY: 100, bY: 100, ballX: 200, ballY: 130, vx: 4, vy: 3, pScore: 0, bScore: 0, running: false };
+    function movePongPaddle(dy) { pong.pY = Math.max(10, Math.min(190, pong.pY + dy)); }
+    function startPongGame() {
+      resizeCanvas('pong-canvas');
+      pong = { pY: 100, bY: 100, ballX: 200, ballY: 130, vx: 4, vy: 3, pScore: 0, bScore: 0, running: true };
+    }
+    function updateAndDrawPong() {
+      const c = document.getElementById('pong-canvas');
+      if (!c || c.offsetParent === null) return;
+      const ctx = c.getContext('2d');
+      const W = c.width, H = c.height;
+      ctx.fillStyle = '#07090e'; ctx.fillRect(0, 0, W, H);
+
+      if (pong.running) {
+        pong.ballX += pong.vx; pong.ballY += pong.vy;
+        if (pong.ballY <= 8 || pong.ballY >= H - 8) pong.vy *= -1;
+        if (pong.bY + 30 < pong.ballY) pong.bY += 3.1; else pong.bY -= 3.1;
+
+        if (pong.ballX <= 22 && pong.ballY >= pong.pY && pong.ballY <= pong.pY + 60) pong.vx = Math.abs(pong.vx);
+        if (pong.ballX >= W - 22 && pong.ballY >= pong.bY && pong.ballY <= pong.bY + 60) pong.vx = -Math.abs(pong.vx);
+
+        if (pong.ballX < 0) { pong.bScore++; pong.ballX = W / 2; }
+        if (pong.ballX > W) { pong.pScore++; pong.ballX = W / 2; }
+        document.getElementById('pong-score').textContent = `LIAM ${pong.pScore} - ${pong.bScore} BOT`;
+
+        if (pong.pScore >= 5) {
+          pong.running = false;
+          grantMissionReward(75, 'discipline', 'Gotham Ping Pong Victory', false);
+        } else if (pong.bScore >= 5) {
+          pong.running = false;
+        }
+      }
+
+      ctx.fillStyle = '#f5b800'; ctx.fillRect(10, pong.pY, 10, 60);
+      ctx.fillStyle = '#ff2a4b'; ctx.fillRect(W - 20, pong.bY, 10, 60);
+      ctx.fillStyle = '#00f0ff'; ctx.beginPath(); ctx.arc(pong.ballX, pong.ballY, 7, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // =========================================================================
+    // 10. GOTHAM CITY PANORAMA & BEAST FIGHT ARENA
+    // =========================================================================
+    function updateCityScene() {
+      const time = document.getElementById('city-time').value;
+      const weather = document.getElementById('city-weather').value;
+      const district = document.getElementById('city-district').value;
+      const vp = document.getElementById('city-viewport');
+      const cel = document.getElementById('city-celestial');
+      const wLayer = document.getElementById('city-weather-layer');
+
+      if (time === 'night') {
+        vp.className = 'relative w-full h-72 sm:h-80 rounded-2xl overflow-hidden border border-batborder transition-all duration-700 bg-gradient-to-b from-[#040714] via-[#0c1636] to-[#1a103c]';
+        cel.className = 'absolute top-6 right-10 w-14 h-14 rounded-full bg-slate-100 shadow-[0_0_35px_rgba(255,255,255,0.7)] transition-all duration-700';
+      } else if (time === 'morning') {
+        vp.className = 'relative w-full h-72 sm:h-80 rounded-2xl overflow-hidden border border-batborder transition-all duration-700 bg-gradient-to-b from-[#1e1b4b] via-[#9a3412] to-[#f59e0b]';
+        cel.className = 'absolute top-16 right-16 w-16 h-16 rounded-full bg-amber-300 shadow-[0_0_45px_rgba(251,191,36,0.9)] transition-all duration-700';
+      } else {
+        vp.className = 'relative w-full h-72 sm:h-80 rounded-2xl overflow-hidden border border-batborder transition-all duration-700 bg-gradient-to-b from-[#0284c7] via-[#38bdf8] to-[#bae6fd]';
+        cel.className = 'absolute top-6 right-12 w-16 h-16 rounded-full bg-yellow-300 shadow-[0_0_50px_rgba(253,224,71,1)] transition-all duration-700';
+      }
+
+      wLayer.className = 'absolute inset-0 pointer-events-none ' + (weather === 'rain' ? 'weather-rain' : weather === 'fog' ? 'bg-slate-300/25 backdrop-blur-[2px]' : '');
+      document.getElementById('city-label-badge').textContent = `${district.toUpperCase()} // ${time.toUpperCase()} // ${weather.toUpperCase()}`;
+    }
+
+    const BEAST_POOL = [
+      { name: 'APEX LION', emoji: '🦁' },
+      { name: 'SILVERBACK TITAN', emoji: '🦍' },
+      { name: 'CYBER T-REX', emoji: '🦖' },
+      { name: 'GREAT WHITE SHARK', emoji: '🦈' },
+      { name: 'EMPEROR COBRA', emoji: '🐍' },
+      { name: 'ARMORED RHINO', emoji: '🦏' },
+      { name: 'BENGAL TIGER', emoji: '🐅' },
+      { name: 'DRAGON WYVERN', emoji: '🐉' }
+    ];
+    let currentBeasts = [BEAST_POOL[0], BEAST_POOL[1]];
+    let beastFighting = false;
+
+    function rollNewBeastMatchup() {
+      if (beastFighting) return;
+      const b1 = document.getElementById('beast-1-emoji');
+      const b2 = document.getElementById('beast-2-emoji');
+      b1.className = 'text-6xl sm:text-7xl select-none transition-transform';
+      b2.className = 'text-6xl sm:text-7xl select-none transition-transform';
+      const shuffled = [...BEAST_POOL].sort(() => 0.5 - Math.random());
+      currentBeasts = [shuffled[0], shuffled[1]];
+      document.getElementById('beast-1-emoji').textContent = currentBeasts[0].emoji;
+      document.getElementById('beast-1-name').textContent = currentBeasts[0].name;
+      document.getElementById('beast-2-emoji').textContent = currentBeasts[1].emoji;
+      document.getElementById('beast-2-name').textContent = currentBeasts[1].name;
+      document.getElementById('beast-result-log').textContent = '';
+    }
+
+    function updateBeastVenue() {
+      const venue = document.getElementById('beast-venue').value;
+      const stage = document.getElementById('beast-stage');
+      const banner = document.getElementById('beast-venue-banner');
+      const styles = {
+        city: { bg: 'from-slate-900 via-indigo-950 to-slate-900', label: 'VENUE: NEON ALLEY' },
+        zoo: { bg: 'from-emerald-950 via-green-900 to-stone-900', label: 'VENUE: GOTHAM SAFARI ZOO' },
+        sea: { bg: 'from-cyan-950 via-blue-900 to-slate-950', label: 'VENUE: DEEP ABYSS SEA' },
+        temple: { bg: 'from-red-950 via-amber-950 to-stone-950', label: 'VENUE: ANCIENT DRAGON TEMPLE' }
+      }[venue];
+      stage.className = `relative w-full h-52 rounded-2xl border border-batborder flex items-center justify-around px-6 overflow-hidden bg-gradient-to-r ${styles.bg}`;
+      banner.textContent = styles.label;
+    }
+
+    function startBeastFight(predictedSide) {
+      if (beastFighting) return;
+      beastFighting = true;
+      const b1 = document.getElementById('beast-1-emoji');
+      const b2 = document.getElementById('beast-2-emoji');
+      const log = document.getElementById('beast-result-log');
+
+      b1.className = 'text-6xl sm:text-7xl select-none fighter-bump-l';
+      b2.className = 'text-6xl sm:text-7xl select-none fighter-bump-r';
+      log.textContent = '⚔️ CLASH IN PROGRESS...';
+
+      setTimeout(() => {
+        const winner = Math.random() < 0.5 ? 1 : 2;
+        if (winner === 1) {
+          b1.className = 'text-6xl sm:text-7xl select-none fighter-win';
+          b2.className = 'text-6xl sm:text-7xl select-none fighter-lose';
+        } else {
+          b2.className = 'text-6xl sm:text-7xl select-none fighter-win';
+          b1.className = 'text-6xl sm:text-7xl select-none fighter-lose';
+        }
+
+        const winName = currentBeasts[winner - 1].name;
+        if (predictedSide === winner) {
+          log.textContent = `🏆 ${winName} WINS! YOUR PREDICTION WAS CORRECT!`;
+          grantMissionReward(120, 'discipline', `Beast Arena Prediction: ${winName}`, false);
+        } else {
+          log.textContent = `💀 ${winName} WINS! Your prediction missed—0 Credits gained.`;
+        }
+        beastFighting = false;
+      }, 2200);
+    }
+
+    // =========================================================================
+    // 11. UI RENDERING & NAVIGATION
+    // =========================================================================
+    function switchTab(tabKey) {
+      ['command','calendars','shop','inventory','comms','arena','gotham'].forEach(k => {
+        document.getElementById(`view-${k}`).classList.toggle('hidden', k !== tabKey);
+        const btn = document.getElementById(`tab-${k}`);
+        if (k === tabKey) {
+          btn.className = 'nav-btn active-tab px-3.5 py-2 rounded-lg font-display text-xs sm:text-sm font-bold tracking-wider transition flex items-center gap-1.5 whitespace-nowrap bg-batgold text-black';
+        } else {
+          btn.className = 'nav-btn px-3.5 py-2 rounded-lg font-display text-xs sm:text-sm font-bold tracking-wider transition flex items-center gap-1.5 whitespace-nowrap bg-batpanel text-slate-300 border border-batborder hover:border-batgold/50';
+        }
+      });
+      if (tabKey === 'arena') selectArcadeGame('streetfighter');
+    }
+
+    let activeInventoryFilter = 'all';
+    function switchInventoryFilter(filterKey) {
+      activeInventoryFilter = filterKey;
+      ['all','pets','eggs','cars','companies','movies'].forEach(k => {
+        const btn = document.getElementById(`inv-filter-${k}`);
+        if (k === filterKey) {
+          btn.className = 'inv-filter-btn px-3 py-1.5 rounded-lg font-display text-xs font-bold bg-batgold text-black';
+        } else {
+          btn.className = 'inv-filter-btn px-3 py-1.5 rounded-lg font-display text-xs font-bold bg-batblack text-slate-300 border border-batborder';
+        }
+        const sec = document.getElementById(`inventory-${k}-section`);
+        if (sec) {
+          sec.classList.toggle('hidden', filterKey !== 'all' && filterKey !== k);
+        }
+      });
+    }
+
+    function showTacticalModal(icon, title, bodyHtml) {
+      document.getElementById('modal-icon').textContent = icon;
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = bodyHtml;
+      document.getElementById('tactical-modal').classList.remove('hidden');
+    }
+    function closeTacticalModal() { document.getElementById('tactical-modal').classList.add('hidden'); }
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function renderAll() {
+      const pet = getActivePet();
+      const eggObj = getEquippedEggObj();
+      const carObj = getEquippedCarObj();
+      const compObj = getEquippedCompanyObj();
+      const movObj = getEquippedMovieObj();
+      const totalMult = getTotalMultiplier();
+
+      document.getElementById('hud-credits').textContent = state.credits.toLocaleString();
+      document.getElementById('hud-multiplier').textContent = `${totalMult}x`;
+      document.getElementById('pet-count-badge').textContent = state.pets.length;
+
+      // Companion Stage Header & Visual
+      document.getElementById('main-pet-name').textContent = pet.name.toUpperCase();
+      document.getElementById('main-pet-rarity').textContent = pet.rarity.toUpperCase();
+      document.getElementById('main-pet-mult').textContent = `${pet.multiplier}x`;
+      document.getElementById('main-eggs-count').textContent = state.incubatingEggs.length;
+      document.getElementById('main-pet-visual').textContent = pet.emoji;
+
+      // Free Box Status
+      const freeStatusEl = document.getElementById('free-box-status');
+      const freeBtnEl = document.getElementById('btn-claim-free-box');
+      if (state.freeBoxClaimedToday) {
+        freeStatusEl.textContent = 'CLAIMED ✓';
+        freeStatusEl.className = 'text-[10px] font-mono text-slate-400 bg-slate-900 px-1.5 py-0.5 rounded border border-slate-700';
+        freeBtnEl.textContent = '✓ CLAIMED TODAY';
+        freeBtnEl.className = 'mt-3 w-full py-2.5 px-3 rounded-lg bg-slate-800 text-slate-400 font-display font-bold text-xs tracking-wider cursor-not-allowed';
+      } else {
+        freeStatusEl.textContent = 'READY';
+        freeStatusEl.className = 'text-[10px] font-mono text-emerald-300 bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-500/40';
+        freeBtnEl.textContent = '🎁 CLAIM FREE BOX';
+        freeBtnEl.className = 'mt-3 w-full py-2.5 px-3 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-black font-display font-black text-xs tracking-wider transition shadow-[0_0_15px_rgba(16,185,129,0.35)]';
+      }
+
+      // Equipped Showcase with Emojis & Multipliers at the back
+      document.getElementById('equipped-pet-emoji').textContent = pet.emoji;
+      document.getElementById('equipped-pet-display').innerHTML = `${pet.name} <span class="text-batcyan font-mono">x${pet.multiplier}</span>`;
+
+      if (eggObj) {
+        document.getElementById('equipped-egg-icon').innerHTML = renderEggSvg(eggObj.tier, 'w-7 h-9');
+        document.getElementById('equipped-egg-display').innerHTML = `${eggObj.name} <span class="text-batgold font-mono">x${eggObj.multiplier}</span>`;
+      } else {
+        document.getElementById('equipped-egg-icon').innerHTML = '🥚';
+        document.getElementById('equipped-egg-display').innerHTML = `None Incubating <span class="text-slate-400 font-mono">x1</span>`;
+      }
+
+      document.getElementById('equipped-car-emoji').textContent = carObj.emoji;
+      document.getElementById('equipped-car-display').innerHTML = `${carObj.name} <span class="text-batcyan font-mono">x${carObj.multiplier}</span>`;
+
+      document.getElementById('equipped-company-emoji').textContent = compObj.emoji;
+      document.getElementById('equipped-company-display').innerHTML = `${compObj.name} <span class="text-batgold font-mono">x${compObj.multiplier}</span>`;
+
+      document.getElementById('equipped-movie-emoji').textContent = movObj.emoji;
+      document.getElementById('equipped-movie-display').innerHTML = `${movObj.title || movObj.name} <span class="text-purple-400 font-mono">x${movObj.multiplier}</span>`;
+
+      document.getElementById('equipped-yt-idea').textContent = state.pinnedYoutubeIdea;
+
+      // 5 Stat Columns
+      let totalLvl = 0;
+      document.getElementById('stats-grid').innerHTML = Object.values(state.stats).map(s => {
+        totalLvl += s.level;
+        const pct = Math.min(100, (s.exp % 100));
+        return `
+          <div class="bg-batblack/90 border border-batborder rounded-xl p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-2xl">${s.icon}</span>
+              <span class="font-display font-black text-xl ${s.color}">LV.${s.level}</span>
+            </div>
+            <div>
+              <div class="font-display font-bold text-xs tracking-wider text-white mb-1.5">${s.name}</div>
+              <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden">
+                <div class="h-full ${s.bar}" style="width: ${pct}%"></div>
+              </div>
+              <div class="text-[10px] font-mono text-slate-500 mt-1">EXP: ${s.exp}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('total-power-lvl').textContent = totalLvl;
+
+      // Daily Quests
+      document.getElementById('daily-quests-list').innerHTML = state.dailyQuests.map(q => `
+        <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-batblack border ${q.done ? 'border-green-500/30 opacity-60' : 'border-batborder hover:border-batcyan/50'}">
+          <div>
+            <div class="text-sm font-bold ${q.done ? 'line-through text-slate-500' : 'text-white'}">${q.title}</div>
+            <div class="text-[11px] font-mono text-batcyan uppercase">+${q.cat} EXP • BASE ${q.credits} CR</div>
+          </div>
+          <button onclick="completeDailyQuest('${q.id}')" ${q.done ? 'disabled' : ''} class="px-3.5 py-2 rounded-lg font-display font-bold text-xs ${q.done ? 'bg-green-900/40 text-green-400' : 'bg-batcyan text-black hover:bg-cyan-300'}">
+            ${q.done ? 'DONE ✓' : 'CLAIM'}
+          </button>
+        </div>
+      `).join('');
+
+      // Daily Briefing
+      document.getElementById('daily-song-title').textContent = state.dailyBriefing.song.title;
+      document.getElementById('daily-song-artist').textContent = state.dailyBriefing.song.artist;
+      document.getElementById('daily-prayer-text').textContent = `"${state.dailyBriefing.prayer}"`;
+      document.getElementById('daily-fact-text').textContent = state.dailyBriefing.fact;
+      document.getElementById('btn-pray-done').textContent = state.prayerDoneToday ? 'Amen ✓' : 'Amen (+Credits)';
+
+      // Incubating Eggs
+      document.getElementById('incubating-eggs-grid').innerHTML = state.incubatingEggs.length === 0
+        ? `<div class="col-span-full text-center py-4 text-xs font-mono text-slate-500">No eggs incubating. Visit the Armory & Vault Shop to acquire Mystery Eggs!</div>`
+        : state.incubatingEggs.map(e => `
+          <div class="bg-batblack border border-batgold/40 rounded-xl p-3 flex items-center gap-3">
+            <div class="shrink-0">${renderEggSvg(e.tier, 'w-11 h-14')}</div>
+            <div class="flex-1">
+              <div class="text-xs font-bold text-batgold">${e.name}</div>
+              <div class="text-[11px] font-mono text-slate-300">Progress: ${e.progress} / ${e.tasksNeeded} Tasks</div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full mt-1 overflow-hidden">
+                <div class="h-full bg-batgold" style="width: ${(e.progress / e.tasksNeeded) * 100}%"></div>
+              </div>
+            </div>
+          </div>
+        `).join('');
+
+      renderCalendars();
+      renderShops();
+      renderInventory();
+      renderChatMessages();
+      saveProgressNow();
+    }
+
+    function renderInventory() {
+      document.getElementById('inv-pets-grid').innerHTML = state.pets.map(p => {
+        const isEq = p.id === state.equippedPetId;
+        return `
+          <div class="bg-batblack border ${isEq ? 'border-batcyan' : 'border-batborder'} rounded-xl p-4 flex flex-col justify-between text-center">
+            <div>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-batgold">${p.rarity.toUpperCase()}</span>
+              <div class="text-4xl my-2">${p.emoji}</div>
+              <div class="font-display font-bold text-sm text-white">${p.name} <span class="text-batcyan font-mono">x${p.multiplier}</span></div>
+            </div>
+            <button onclick="equipPet('${p.id}')" class="mt-3 w-full py-2 rounded-lg font-display font-bold text-xs ${isEq ? 'bg-batcyan text-black' : 'bg-slate-800 text-white hover:bg-slate-700'}">
+              ${isEq ? 'EQUIPPED ✓' : 'EQUIP PET'}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      const eqEgg = getEquippedEggObj();
+      document.getElementById('inv-eggs-grid').innerHTML = state.incubatingEggs.length === 0
+        ? `<p class="col-span-full text-xs font-mono text-slate-500 text-center py-4">No unhatched eggs in inventory.</p>`
+        : state.incubatingEggs.map(e => {
+            const isEq = eqEgg && eqEgg.id === e.id;
+            const mult = (1 + e.tier * 0.15).toFixed(2);
+            return `
+              <div class="bg-batblack border ${isEq ? 'border-batgold' : 'border-batborder'} rounded-xl p-4 flex flex-col justify-between text-center">
+                <div>
+                  <div class="my-2 flex justify-center">${renderEggSvg(e.tier, 'w-14 h-16')}</div>
+                  <div class="font-display font-bold text-sm text-white">${e.name} <span class="text-batgold font-mono">x${mult}</span></div>
+                  <div class="text-[11px] font-mono text-slate-400 mt-1">${e.progress} / ${e.tasksNeeded} Tasks</div>
+                </div>
+                <button onclick="equipIncubatingEgg('${e.id}')" class="mt-3 w-full py-2 rounded-lg font-display font-bold text-xs ${isEq ? 'bg-batgold text-black' : 'bg-slate-800 text-batgold hover:bg-slate-700'}">
+                  ${isEq ? 'EQUIPPED ✓' : 'EQUIP EGG'}
+                </button>
+              </div>
+            `;
+          }).join('');
+
+      document.getElementById('inv-cars-grid').innerHTML = state.ownedCars.map(carName => {
+        const carObj = carName === 'Wayne Prototype Cycle'
+          ? { name: 'Wayne Prototype Cycle', emoji: '🏍️', multiplier: 1.1 }
+          : (CARS_CATALOG.find(c => c.name === carName) || { name: carName, emoji: '🏎️', multiplier: 1.0 });
+        const isEq = state.equippedCar === carObj.name;
+        return `
+          <div class="bg-batblack border ${isEq ? 'border-batcyan' : 'border-batborder'} rounded-xl p-4 flex flex-col justify-between text-center">
+            <div>
+              <div class="text-4xl my-2">${carObj.emoji}</div>
+              <div class="font-display font-bold text-sm text-white">${carObj.name} <span class="text-batcyan font-mono">x${carObj.multiplier}</span></div>
+            </div>
+            <button onclick="state.equippedCar='${carObj.name.replace(/'/g, "\\'")}'; renderAll();" class="mt-3 w-full py-2 rounded-lg font-display font-bold text-xs ${isEq ? 'bg-batcyan text-black' : 'bg-slate-800 text-white hover:bg-slate-700'}">
+              ${isEq ? 'EQUIPPED ✓' : 'EQUIP CAR'}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('inv-companies-grid').innerHTML = state.ownedCompanies.length === 0
+        ? `<p class="col-span-full text-xs font-mono text-slate-500 text-center py-4">No companies owned yet.</p>`
+        : state.ownedCompanies.map(compName => {
+            const compObj = COMPANIES_CATALOG.find(c => c.name === compName) || { name: compName, emoji: '🏢', multiplier: 1.0 };
+            const isEq = state.equippedCompany === compObj.name;
+            return `
+              <div class="bg-batblack border ${isEq ? 'border-batgold' : 'border-batborder'} rounded-xl p-4 flex flex-col justify-between text-center">
+                <div>
+                  <div class="text-4xl my-2">${compObj.emoji}</div>
+                  <div class="font-display font-bold text-sm text-white">${compObj.name} <span class="text-batgold font-mono">x${compObj.multiplier}</span></div>
+                </div>
+                <button onclick="state.equippedCompany='${compObj.name.replace(/'/g, "\\'")}'; renderAll();" class="mt-3 w-full py-2 rounded-lg font-display font-bold text-xs ${isEq ? 'bg-batgold text-black' : 'bg-slate-800 text-white hover:bg-slate-700'}">
+                  ${isEq ? 'EQUIPPED ✓' : 'EQUIP COMPANY'}
+                </button>
+              </div>
+            `;
+          }).join('');
+
+      document.getElementById('inv-movies-grid').innerHTML = state.ownedMovies.length === 0
+        ? `<p class="col-span-full text-xs font-mono text-slate-500 text-center py-4">No movies owned yet.</p>`
+        : state.ownedMovies.map(movTitle => {
+            const movObj = MOVIES_CATALOG.find(m => m.title === movTitle) || { title: movTitle, emoji: '🎬', multiplier: 1.0 };
+            const isEq = state.equippedMovie === movObj.title;
+            return `
+              <div class="bg-batblack border ${isEq ? 'border-purple-400' : 'border-batborder'} rounded-xl p-4 flex flex-col justify-between text-center">
+                <div>
+                  <div class="text-4xl my-2">${movObj.emoji}</div>
+                  <div class="font-display font-bold text-sm text-white">"${movObj.title}" <span class="text-purple-400 font-mono">x${movObj.multiplier}</span></div>
+                </div>
+                <button onclick="state.equippedMovie='${movObj.title.replace(/'/g, "\\'")}'; renderAll();" class="mt-3 w-full py-2 rounded-lg font-display font-bold text-xs ${isEq ? 'bg-purple-500 text-white' : 'bg-slate-800 text-purple-300 hover:bg-slate-700'}">
+                  ${isEq ? 'EQUIPPED ✓' : 'EQUIP MOVIE'}
+                </button>
+              </div>
+            `;
+          }).join('');
+    }
+
+    function renderCalendars() {
+      document.getElementById('list-habits').innerHTML = state.habits.map(h => `
+        <div class="flex items-center justify-between p-3 rounded-xl bg-batblack border border-batborder">
+          <div>
+            <div class="text-sm font-bold ${h.completedToday ? 'line-through text-slate-500' : 'text-white'}">${h.title}</div>
+            <div class="text-[11px] font-mono text-batgold">${h.date} • ${h.repeat.toUpperCase()}</div>
+          </div>
+          <input type="checkbox" ${h.completedToday ? 'checked disabled' : ''} onchange="completeHabit('${h.id}')" class="w-5 h-5 accent-batgold cursor-pointer">
+        </div>
+      `).join('');
+
+      document.getElementById('list-events').innerHTML = state.specialEvents.map(ev => `
+        <div class="flex items-center justify-between p-3 rounded-xl bg-batblack border border-batred/40">
+          <div>
+            <div class="text-sm font-bold text-white">${ev.title}</div>
+            <div class="text-[11px] font-mono text-batred">${ev.type} • TARGET: ${ev.date}</div>
+          </div>
+          <span class="text-xs font-mono px-2 py-1 rounded bg-batred/15 text-batred">LOCKED IN</span>
+        </div>
+      `).join('');
+
+      document.getElementById('list-todos').innerHTML = state.academicTodos.length === 0
+        ? `<p class="text-xs text-slate-500 text-center py-3 font-mono">No homework logged yet for today.</p>`
+        : state.academicTodos.map(t => `
+          <div class="flex items-center justify-between p-3 rounded-xl bg-batblack border border-batborder">
+            <div>
+              <div class="text-sm font-bold ${t.done ? 'line-through text-slate-500' : 'text-white'}">${t.title}</div>
+              <div class="text-[11px] font-mono text-purple-400">DUE: ${t.deadline.replace('T', ' ')}</div>
+            </div>
+            <input type="checkbox" ${t.done ? 'checked disabled' : ''} onchange="completeAcademicTodo('${t.id}')" class="w-5 h-5 accent-purple-500 cursor-pointer">
+          </div>
+        `).join('');
+
+      document.getElementById('list-workbox').innerHTML = state.workBoxTasks.map(w => `
+        <div class="flex items-center justify-between p-3 rounded-xl bg-batblack border border-batborder">
+          <div>
+            <div class="text-sm font-bold ${w.done ? 'line-through text-slate-500' : 'text-white'}">${w.title}</div>
+            <div class="text-[11px] font-mono text-batcyan uppercase">${w.category} • DUE: ${w.deadline.replace('T', ' ')}</div>
+          </div>
+          <input type="checkbox" ${w.done ? 'checked disabled' : ''} onchange="completeWorkBoxTask('${w.id}')" class="w-5 h-5 accent-batcyan cursor-pointer">
+        </div>
+      `).join('');
+    }
+
+    function renderShops() {
+      document.getElementById('eggs-catalog-grid').innerHTML = EGGS_CATALOG.map(egg => `
+        <div class="bg-batblack border border-batborder hover:border-batgold/60 rounded-xl p-4 flex flex-col justify-between">
+          <div>
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-mono text-batgold">TIER ${egg.tier}/20</span>
+              <span class="text-[10px] font-mono text-slate-400">${egg.tasksNeeded} TASKS TO HATCH</span>
+            </div>
+            <div class="my-3 flex justify-center">${renderEggSvg(egg.tier, 'w-16 h-20')}</div>
+            <h4 class="font-display font-bold text-sm text-white text-center">${egg.name}</h4>
+            <p class="text-[11px] font-mono text-batcyan text-center mt-1">Secret Pet: ${egg.roster[19].multiplier}x Boost</p>
+          </div>
+          <button onclick="buyEgg(${egg.tier})" class="mt-3 w-full py-2 rounded-lg bg-batgold/20 hover:bg-batgold text-batgold hover:text-black border border-batgold font-display font-bold text-xs transition">
+            🪙 ${egg.cost.toLocaleString()} CREDITS
+          </button>
+        </div>
+      `).join('');
+
+      document.getElementById('owned-pets-grid').innerHTML = state.pets.map(p => {
+        const isEq = p.id === state.equippedPetId;
+        return `
+          <div class="bg-batblack border ${isEq ? 'border-batcyan shadow-[0_0_12px_rgba(0,240,255,0.2)]' : 'border-batborder'} rounded-xl p-4 text-center flex flex-col justify-between">
+            <div>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-batgold">${p.rarity.toUpperCase()}</span>
+              <div class="text-5xl my-2">${p.emoji}</div>
+              <h4 class="font-display font-bold text-sm text-white">${p.name}</h4>
+              <p class="text-xs font-mono text-batcyan mt-1">${p.multiplier}x Credits & EXP</p>
+            </div>
+            <button onclick="equipPet('${p.id}')" class="mt-3 w-full py-2 rounded-lg font-display font-bold text-xs ${isEq ? 'bg-batcyan text-black' : 'bg-slate-800 text-white hover:bg-slate-700'}">
+              ${isEq ? 'EQUIPPED ✓' : 'EQUIP COMPANION'}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      renderCarsShop();
+      renderCompaniesShop();
+      renderMoviesShop();
+      renderRewardsShop();
+    }
+
+    function renderCarsShop() {
+      document.getElementById('cars-catalog-grid').innerHTML = state.dailyCarIndices.map(idx => {
+        const car = CARS_CATALOG[idx];
+        const owned = state.ownedCars.includes(car.name);
+        const equipped = state.equippedCar === car.name;
+        return `
+          <div class="bg-batblack border ${equipped ? 'border-batgold' : 'border-batborder'} rounded-xl p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between text-[10px] font-mono text-slate-400">
+                <span>${car.category}</span>
+                <span class="text-batcyan font-bold">${car.multiplier}x BOOST</span>
+              </div>
+              <div class="text-4xl my-2.5 text-center">${car.emoji}</div>
+              <h4 class="font-display font-bold text-sm text-white text-center">${car.name}</h4>
+              <p class="text-[11px] font-mono text-slate-400 text-center mt-0.5">${car.topSpeed}</p>
+            </div>
+            <button onclick="buyOrEquipCar(${idx})" class="mt-4 w-full py-2 rounded-lg font-display font-bold text-xs ${equipped ? 'bg-batgold text-black' : owned ? 'bg-slate-800 text-batgold' : 'bg-batpanel border border-batgold/50 text-white hover:bg-batgold hover:text-black'}">
+              ${equipped ? 'EQUIPPED ✓' : owned ? 'EQUIP VEHICLE' : `🪙 ${car.cost.toLocaleString()} CR`}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCompaniesShop() {
+      const q = (document.getElementById('company-search')?.value || '').toLowerCase();
+      const filtered = COMPANIES_CATALOG.map((c, idx) => ({ ...c, idx })).filter(c => c.name.toLowerCase().includes(q) || c.scale.toLowerCase().includes(q));
+      document.getElementById('companies-catalog-grid').innerHTML = filtered.map(c => {
+        const owned = state.ownedCompanies.includes(c.name);
+        const equipped = state.equippedCompany === c.name;
+        return `
+          <div class="bg-batblack border ${equipped ? 'border-batgold' : 'border-batborder'} rounded-xl p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-center">
+                <span class="text-[10px] font-mono text-batcyan">${c.scale.toUpperCase()}</span>
+                <span class="text-[10px] font-mono text-batgold font-bold">${c.multiplier}x BOOST</span>
+              </div>
+              <div class="text-4xl my-2 text-center">${c.emoji}</div>
+              <h4 class="font-display font-bold text-sm text-white text-center">${c.name}</h4>
+              <div class="text-[11px] font-mono text-slate-400 text-center mt-1">Val: ${c.valuation} • ${c.dailyYield}</div>
+            </div>
+            <button onclick="buyOrEquipCompany(${c.idx})" class="mt-3 w-full py-2 rounded-lg font-display font-bold text-xs ${equipped ? 'bg-batgold text-black' : owned ? 'bg-slate-800 text-batgold' : 'bg-batpanel border border-batborder text-white hover:border-batgold'}">
+              ${equipped ? 'FLAGSHIP ACTIVE ✓' : owned ? 'SET AS FLAGSHIP' : `🪙 ${c.cost.toLocaleString()} CR`}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMoviesShop() {
+      const q = (document.getElementById('movie-search')?.value || '').toLowerCase();
+      const filtered = MOVIES_CATALOG.map((m, idx) => ({ ...m, idx })).filter(m => m.title.toLowerCase().includes(q) || m.genre.toLowerCase().includes(q));
+      document.getElementById('movies-catalog-grid').innerHTML = filtered.map(m => {
+        const owned = state.ownedMovies.includes(m.title);
+        const equipped = state.equippedMovie === m.title;
+        return `
+          <div class="bg-batblack border ${equipped ? 'border-purple-400' : 'border-batborder'} rounded-xl p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-center">
+                <span class="text-[10px] font-mono text-purple-400">${m.genre}</span>
+                <span class="text-[10px] font-mono text-batcyan font-bold">${m.multiplier}x BOOST</span>
+              </div>
+              <div class="text-4xl my-2 text-center">${m.emoji}</div>
+              <h4 class="font-display font-bold text-sm text-white text-center">"${m.title}"</h4>
+              <p class="text-[10px] font-mono text-slate-400 text-center mt-0.5">${m.rating}</p>
+            </div>
+            <button onclick="buyOrEquipMovie(${m.idx})" class="mt-3 w-full py-2 rounded-lg font-display font-bold text-xs ${equipped ? 'bg-purple-500 text-white' : owned ? 'bg-slate-800 text-purple-300' : 'bg-batpanel border border-batborder text-white hover:border-purple-400'}">
+              ${equipped ? 'FEATURED ON HUD ✓' : owned ? 'FEATURE FILM' : `🪙 ${m.cost.toLocaleString()} CR`}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderRewardsShop() {
+      document.getElementById('rewards-store-grid').innerHTML = state.rewardsPool.map((r, idx) => `
+        <div class="bg-batblack border border-batborder rounded-xl p-3.5 flex items-center justify-between gap-3">
+          <div class="text-xs sm:text-sm font-semibold text-white">${r.text}</div>
+          <button onclick="buyDirectReward(${idx})" class="px-3 py-2 rounded-lg bg-batgold/20 hover:bg-batgold text-batgold hover:text-black border border-batgold font-display font-bold text-xs whitespace-nowrap">
+            🪙 ${r.cost}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('hud-date').textContent = now.toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' }).toUpperCase();
+      document.getElementById('hud-time').textContent = now.toLocaleTimeString('en-US', { hour12: false });
+    }
+
+    function mainAnimationLoop() {
+      updateAndDrawStreetFighter();
+      updateAndDrawPong();
+      requestAnimationFrame(mainAnimationLoop);
+    }
+
+    window.onload = function() {
+      checkDailyReset();
+      updateClock();
+      setInterval(updateClock, 1000);
+      initTicTacToe();
+      renderAll();
+      mainAnimationLoop();
+    };
+    window.addEventListener('beforeunload', () => {
+      saveProgressNow();
+    });
+  </script>
+</body>
+</html>
